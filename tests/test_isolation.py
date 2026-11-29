@@ -42,6 +42,7 @@ def _source_files() -> list[Path]:
         if p.is_file()
         and p.suffix in ALLOWED_SUFFIXES
         and ".git" not in p.parts
+        and ".github" not in p.parts
         and "build" not in p.parts
         and p.name != "test_isolation.py"
     )
@@ -82,7 +83,6 @@ def test_no_cross_tree_imports() -> None:
 
 
 def test_no_orphan_modules() -> None:
-    import yaml
 
     cli = (ROOT / "src" / "mbft" / "cli.py").read_text(encoding="utf-8")
     tests = "\n".join(

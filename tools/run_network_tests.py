@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import shlex
 import subprocess
 import sys
 import time
@@ -77,9 +78,8 @@ def _recorded_runs(episode: corpus.Episode) -> list[dict]:
 def _executed_runs(command: str, workspace: Path) -> list[dict]:
     started = time.time()
     proc = subprocess.run(
-        command,
+        shlex.split(command),
         cwd=str(workspace),
-        shell=True,
         capture_output=True,
         text=True,
         timeout=1800,

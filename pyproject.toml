@@ -4,17 +4,19 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "mbft"
-version = "0.1.0"
+version = "0.2.0"
 description = "Fine-tuning data builders, evaluation harness, and training entry points for coding-agent trajectories."
 readme = "README.md"
-license = { file = "LICENSE" }
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.10"
 dependencies = []
 
 [project.optional-dependencies]
-train = ["torch", "transformers>=4.51", "jinja2>=3.1", "peft", "datasets", "pyyaml"]
-eval = ["transformers>=4.51", "jinja2>=3.1", "pyyaml"]
-dev = ["pytest", "pyyaml"]
+train = ["torch", "transformers>=4.51", "jinja2>=3.1", "peft", "accelerate", "datasets", "pyyaml"]
+eval = ["transformers>=4.51", "jinja2>=3.1", "peft", "accelerate", "safetensors", "huggingface-hub", "pyyaml", "jsonschema>=4.20"]
+bench = ["evalplus", "jsonschema>=4.20"]
+dev = ["pytest", "pyyaml", "ruff", "mypy", "build", "types-PyYAML", "jsonschema>=4.20"]
 
 [project.scripts]
 mbft = "mbft.cli:main"
@@ -22,6 +24,30 @@ mbft = "mbft.cli:main"
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.data-files]
+"share/mbft/fixtures" = ["fixtures/*.jsonl", "fixtures/MANIFEST.json", "fixtures/tools.json"]
+"share/mbft/configs" = ["configs/*.yaml"]
+"share/mbft/docker" = ["docker/*"]
+"share/mbft/docs" = ["docs/*.md"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q"
+markers = [
+  "heavy: tests that download real models or run real benchmarks",
+  "gpu: tests that require a CUDA GPU",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+ignore = ["E501"]
+
+[tool.mypy]
+python_version = "3.10"
+ignore_missing_imports = true
+check_untyped_defs = true
+warn_unused_ignores = true

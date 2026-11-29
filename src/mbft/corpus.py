@@ -8,9 +8,10 @@ It does not read raw logs, evidence files, or anything outside the corpus.
 from __future__ import annotations
 
 import json
+from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Iterator
+from typing import Any
 
 #: labels that may enter a training output unconditionally
 TRAINABLE_LABELS = frozenset({"action_only", "legacy_unplanned"})
@@ -55,8 +56,7 @@ def iter_sample_paths(root: str | Path) -> Iterator[Path]:
     episodes = root / "episodes"
     if not episodes.is_dir():
         raise CorpusError(f"no episodes directory under {root}")
-    for path in sorted(episodes.glob("*/*.sample.jsonl")):
-        yield path
+    yield from sorted(episodes.glob("*/*.sample.jsonl"))
 
 
 def _check_messages(episode_id: str, messages: Any) -> list[dict[str, Any]]:
@@ -68,8 +68,14 @@ def _check_messages(episode_id: str, messages: Any) -> list[dict[str, Any]]:
         role = message.get("role")
         if role not in VALID_ROLES:
             raise CorpusError(f"{episode_id}: message {index} has role {role!r}")
+        if "content" in message and message["content"] is not None:
+            if not isinstance(message["content"], str):
+                raise CorpusError(f"{episode_id}: message {index} content must be a string")
         if role == "assistant":
-            for call in message.get("tool_calls") or []:
+            calls = message.get("tool_calls") or []
+            if not isinstance(calls, list):
+                raise CorpusError(f"{episode_id}: message {index} tool_calls must be a list")
+            for call in calls:
                 normalize_call(episode_id, call)
     return messages
 
@@ -79,10 +85,12 @@ def _check_tools(episode_id: str, tools: Any) -> list[dict[str, Any]]:
         return []
     if not isinstance(tools, list):
         raise CorpusError(f"{episode_id}: tools must be a list")
-    for tool in tools:
-        function = (tool or {}).get("function")
-        if not isinstance(function, dict) or not function.get("name"):
-            raise CorpusError(f"{episode_id}: tool without a function name")
+    for index, tool in enumerate(tools):
+        if not isinstance(tool, dict):
+            raise CorpusError(f"{episode_id}: tool {index} must be an object")
+        function = tool.get("function")
+        if not isinstance(function, dict) or not isinstance(function.get("name"), str) or not function["name"]:
+            raise CorpusError(f"{episode_id}: tool {index} without a function name")
     return tools
 
 
@@ -99,13 +107,17 @@ def load_episode(path: str | Path) -> Episode:
         row = json.loads(rows[0])
     except json.JSONDecodeError as exc:
         raise CorpusError(f"{path}: invalid JSON: {exc}") from exc
+    if not isinstance(row, dict):
+        raise CorpusError(f"{path}: episode row must be an object")
 
     episode_id = str(row.get("id") or path.name.split(".")[0])
     messages = _check_messages(episode_id, row.get("messages"))
     tools = _check_tools(episode_id, row.get("tools"))
-    metadata = row.get("metadata") if isinstance(row.get("metadata"), dict) else {}
-    verification = (
-        row.get("verification") if isinstance(row.get("verification"), dict) else {}
+    raw_metadata = row.get("metadata")
+    raw_verification = row.get("verification")
+    metadata: dict[str, Any] = raw_metadata if isinstance(raw_metadata, dict) else {}
+    verification: dict[str, Any] = (
+        raw_verification if isinstance(raw_verification, dict) else {}
     )
     return Episode(
         id=episode_id,
@@ -168,7 +180,8 @@ def assistant_turns(
 
 
 def has_content(message: dict[str, Any]) -> bool:
-    return bool((message.get("content") or "").strip())
+    content = message.get("content")
+    return isinstance(content, str) and bool(content.strip())
 
 
 def is_tool_use(message: dict[str, Any]) -> bool:

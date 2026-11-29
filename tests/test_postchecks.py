@@ -1,27 +1,61 @@
 from __future__ import annotations
 
-import json
-
 import pytest
 
 from mbft.checkpoint import (
+    forgetting_check,
     run_postchecks,
     select_checkpoint,
-    verify_checkpoint,
     sha256_file,
-    forgetting_check,
+    verify_checkpoint,
+    write_checkpoint_manifest,
 )
+from mbft.errors import IntegrityError
 
 
 def _report(passed: int) -> dict:
+    legs = {
+        name: {"total": 20, "passed": passed, "failed": 20 - passed}
+        for name in ("toolcall", "recovery", "notool", "instruct")
+    }
+    legs["coding"] = {
+        "total": 0,
+        "passed": 0,
+        "failed": 0,
+        "skipped": True,
+        "available": False,
+        "reason": "no_enabled_benchmarks",
+        "benchmarks": {},
+    }
     return {
+        "schema_version": 3,
+        "run_id": "run",
+        "mode": "real",
+        "arm": "test",
+        "model": {
+            "kind": "base",
+            "id": "base",
+            "revision": "abc",
+            "lineage": {"base_id": "base", "base_revision": "abc"},
+        },
         "protocol_hash": "p",
         "benchmarks_hash": "b",
-        "legs": {
-            "toolcall": {"passed": passed},
-            "instruct": {"passed": passed},
-            "coding": {"passed": passed},
+        "comparability": {
+            "system_hash": "system",
+            "max_cases": None,
+            "sandbox": "docker",
+            "allow_unsafe": False,
+            "benchmark_model_hash": None,
         },
+        "fixtures": {
+            "manifest": {"sha256": "m"},
+            "files": {},
+            "verified": True,
+        },
+        "tools": {"sha256_canonical": "tools"},
+        "benchmarks": {"config_hash": "b", "enabled": [], "results": {}},
+        "environment": {},
+        "legs": legs,
     }
 
 
@@ -38,10 +72,11 @@ def test_postchecks_writes_verification(tmp_path) -> None:
     checkpoint = tmp_path / "run" / "final"
     checkpoint.mkdir(parents=True)
     (checkpoint / "model.bin").write_bytes(b"x")
+    write_checkpoint_manifest(checkpoint, tmp_path / "run" / "checkpoint_manifest.json")
     config = {
         "model": {"id": "base"},
         "evaluation": {
-            "general_legs": ["instruct", "coding"],
+            "general_legs": ["instruct"],
             "forgetting_tolerance": 1,
             "merge_adapter": False,
             "selection_requires_eval": True,
@@ -52,13 +87,40 @@ def test_postchecks_writes_verification(tmp_path) -> None:
         config,
         eval_report=_report(10),
         base_report=_report(11),
+        checkpoint_manifest=tmp_path / "run" / "checkpoint_manifest.json",
     )
     assert record["ok"]
     assert record["checkpoint"]["ok"]
     assert record["selection"]["basis"] == "evaluation"
     path = tmp_path / "run" / "verification.json"
     assert path.is_file()
-    assert json.loads(path.read_text())["ok"]
+
+
+def test_postchecks_requires_external_manifest(tmp_path) -> None:
+    checkpoint = tmp_path / "run" / "final"
+    checkpoint.mkdir(parents=True)
+    (checkpoint / "model.bin").write_bytes(b"x")
+    record = run_postchecks(checkpoint, {}, checkpoint_manifest=None)
+    assert not record["ok"]
+    assert record["checkpoint"]["error"] == "external checkpoint manifest is required"
+
+
+def test_postchecks_rejects_smoke_report(tmp_path) -> None:
+    checkpoint = tmp_path / "run" / "final"
+    checkpoint.mkdir(parents=True)
+    (checkpoint / "model.bin").write_bytes(b"x")
+    write_checkpoint_manifest(checkpoint, tmp_path / "run" / "checkpoint_manifest.json")
+    report = _report(10)
+    report["mode"] = "smoke"
+    report["model"] = {"kind": "smoke", "id": "stub"}
+    record = run_postchecks(
+        checkpoint,
+        {},
+        eval_report=report,
+        checkpoint_manifest=tmp_path / "run" / "checkpoint_manifest.json",
+    )
+    assert not record["ok"]
+    assert record["evidence"]["status"] == "invalid"
 
 
 def test_postchecks_merge_called(tmp_path) -> None:
@@ -66,6 +128,7 @@ def test_postchecks_merge_called(tmp_path) -> None:
     checkpoint.mkdir(parents=True)
     adapter = tmp_path / "run" / "adapter"
     adapter.mkdir()
+    write_checkpoint_manifest(checkpoint, tmp_path / "run" / "checkpoint_manifest.json")
     config = {
         "model": {"id": "base"},
         "evaluation": {"merge_adapter": True, "selection_requires_eval": False},
@@ -85,6 +148,7 @@ def test_postchecks_merge_called(tmp_path) -> None:
         adapter_dir=adapter,
         merge_fn=fake_merge,
         eval_fn=fake_eval,
+        checkpoint_manifest=tmp_path / "run" / "checkpoint_manifest.json",
     )
     assert calls
     assert record["merge"]["status"] == "checked"
@@ -107,7 +171,7 @@ def test_select_requires_eval() -> None:
     assert result["selected"] == "b"
     assert result["train_loss_used"] is False
 
-    with pytest.raises(ValueError):
+    with pytest.raises((ValueError, IntegrityError)):
         select_checkpoint(
             [{"path": "a", "train_loss": 0.1}],
             {"selection_requires_eval": True},

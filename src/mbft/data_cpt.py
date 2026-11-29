@@ -9,7 +9,8 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Any, Protocol as TypingProtocol
+from typing import Any
+from typing import Protocol as TypingProtocol
 
 from .corpus import EXCLUDED_LABELS, OPTIONAL_LABELS, TRAINABLE_LABELS, Episode
 from .protocol import Protocol, crop_ids
@@ -69,6 +70,7 @@ def build(
     episodes_report: list[dict] = []
     total_tokens = 0
     kept_tokens = 0
+    synthetic_tokens = 0
     dropped_tokens = 0
     truncated_count = 0
     excluded: list[dict] = []
@@ -99,14 +101,19 @@ def build(
             ids, protocol.max_len, protocol.crop_head, protocol.crop_tail
         )
         eos = renderer.eos_id
+        added = 0
         if eos is not None and (not cropped or cropped[-1] != eos):
             if len(cropped) < protocol.max_len:
                 cropped = cropped + [eos]
             else:
                 cropped = cropped[:-1] + [eos]
+                dropped += 1
+            added = 1
 
+        kept_source = len(cropped) - added
         total_tokens += source_len
-        kept_tokens += len(cropped)
+        kept_tokens += kept_source
+        synthetic_tokens += added
         dropped_tokens += dropped
         if dropped:
             truncated_count += 1
@@ -119,6 +126,8 @@ def build(
                 "labels": list(cropped),
                 "source_tokens": source_len,
                 "kept_tokens": len(cropped),
+                "kept_source_tokens": kept_source,
+                "synthetic_tokens": added,
                 "dropped_tokens": dropped,
                 "truncated": dropped > 0,
                 "label": ep.label,
@@ -131,6 +140,8 @@ def build(
                 "label": ep.label,
                 "source_tokens": source_len,
                 "kept_tokens": len(cropped),
+                "kept_source_tokens": kept_source,
+                "synthetic_tokens": added,
                 "dropped_tokens": dropped,
                 "truncated": dropped > 0,
             }
@@ -150,7 +161,9 @@ def build(
         "episodes_excluded": excluded,
         "optional_rows": optional_rows,
         "total_source_tokens": total_tokens,
-        "kept_tokens": kept_tokens,
+        "kept_tokens": kept_tokens + synthetic_tokens,
+        "kept_source_tokens": kept_tokens,
+        "synthetic_tokens": synthetic_tokens,
         "dropped_tokens": dropped_tokens,
         "coverage": coverage,
         "truncated_rows": truncated_count,

@@ -1,10 +1,30 @@
 evaluation:
+  schema_version: 3
   decisive_parser: "strict"
+  require_manifest: true
+  sandbox: "docker"
+  allow_unsafe_execution: false
   general_legs:
     - "instruct"
     - "coding"
-  adapters:
-    coding_accuracy:
-      command: "python3 -m evalplus.evaluate --json"
-    coding_agent:
-      command: "python3 -m lcb.evaluate --json"
+  benchmarks:
+    evalplus:
+      enabled: true
+      dataset: "humaneval"
+      backend: "hf"
+      greedy: true
+      force_base_prompt: true
+      mini: false
+      docker_image: "ganler/evalplus:latest"
+      image_digest: ""
+      timeout_seconds: 7200
+    livecodebench:
+      enabled: true
+      release_version: "release_v6"
+      scenario: "codegeneration"
+      n: 1
+      temperature: 0.0
+      model_release_date: ""
+      docker_image: "mbft/lcb:latest"
+      image_digest: ""
+      timeout_seconds: 7200

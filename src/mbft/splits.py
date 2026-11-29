@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import hashlib
 import json
+from collections.abc import Iterable
 from pathlib import Path
-from typing import Iterable
 
 from .corpus import Episode
 
@@ -13,7 +13,7 @@ SPLIT_NAMES = ("train", "val", "eval")
 
 
 def _rank(seed: int, episode_id: str) -> str:
-    return hashlib.sha256(f"{seed}:{episode_id}".encode("utf-8")).hexdigest()
+    return hashlib.sha256(f"{seed}:{episode_id}".encode()).hexdigest()
 
 
 def assign(
@@ -76,21 +76,32 @@ def build(
 def write(path: str | Path, payload: dict[str, object]) -> Path:
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(payload, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    tmp.write_text(json.dumps(payload, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+    tmp.replace(path)
     return path
 
 
 def load(path: str | Path) -> dict[str, object]:
     payload = json.loads(Path(path).read_text(encoding="utf-8"))
+    if not isinstance(payload, dict):
+        raise ValueError(f"{path}: root must be an object")
     splits = payload.get("splits")
     if not isinstance(splits, dict):
         raise ValueError(f"{path}: missing splits")
-    assert_disjoint({name: list(splits.get(name, [])) for name in SPLIT_NAMES})
+    clean = {name: list(splits.get(name, [])) for name in SPLIT_NAMES}
+    assert_disjoint(clean)
+    declared = payload.get("split_hash")
+    if not isinstance(declared, str) or declared != split_hash(clean):
+        raise ValueError(f"{path}: split hash does not match contents")
     return payload
 
 
 def episodes_for(
     episodes: list[Episode], payload: dict[str, object], name: str
 ) -> list[Episode]:
-    wanted = set((payload.get("splits") or {}).get(name) or [])
+    splits = payload.get("splits")
+    if not isinstance(splits, dict):
+        return []
+    wanted = set(splits.get(name) or [])
     return [episode for episode in episodes if episode.id in wanted]

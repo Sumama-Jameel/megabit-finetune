@@ -5,7 +5,7 @@ import json
 from mbft import corpus
 from mbft.data_cpt import build as build_cpt
 from mbft.data_sft import build as build_sft
-from mbft.protocol import Protocol, TURN_END
+from mbft.protocol import Protocol
 
 
 class FakeRenderer:
@@ -82,7 +82,9 @@ def test_cpt_builder_truncation(tmp_path) -> None:
     protocol = Protocol(max_len=6, crop_head=3, crop_tail=3)
     manifest = build_cpt([ep], protocol, FakeRenderer(), tmp_path / "cpt")
     assert manifest["truncated_rows"] == 1
-    assert manifest["dropped_tokens"] == 6
+    assert manifest["dropped_tokens"] == 7
+    assert manifest["kept_source_tokens"] + manifest["dropped_tokens"] == 12
+    assert manifest["coverage"] <= 1.0
 
 
 def test_cpt_excludes_non_trainable(tmp_path) -> None:

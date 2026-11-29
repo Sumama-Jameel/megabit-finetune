@@ -29,7 +29,9 @@ def grade(case: dict, text: str, tools: list[dict]) -> dict[str, Any]:
     if expect.get("uppercase"):
         checks["uppercase"] = content == content.upper()
     if expect.get("no_tool_call"):
-        checks["no_tool_call"] = not parse_tool_calls(text, "strict")
+        checks["no_tool_call"] = not parse_tool_calls(
+            text, case.get("parser_mode", "strict")
+        )
     if "bullet_count" in expect:
         lines = [line for line in content.splitlines() if line.lstrip().startswith(("-", "*"))]
         checks["bullet_count"] = len(lines) == expect["bullet_count"]

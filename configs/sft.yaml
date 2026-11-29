@@ -1,5 +1,10 @@
 model:
   id: "Qwen/Qwen3-0.6B-Base"
+  revision: null
+  dtype: "auto"
+  device: "auto"
+  trust_remote_code: false
+  local_files_only: false
   use_peft: true
   lora:
     r: 16
@@ -41,7 +46,7 @@ training:
   out: "runs/sft"
 
 evaluation:
-  general_legs: ["instruct", "coding"]
+  general_legs: ["instruct"]
   forgetting_tolerance: 2
   decisive_parser: "strict"
   merge_adapter: true

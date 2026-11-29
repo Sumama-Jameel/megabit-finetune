@@ -12,7 +12,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from .checkpoint import load_report, run_postchecks, save_run_config, sha256_file, sha256_tree
+from .checkpoint import load_report, run_postchecks, save_run_config, sha256_file
 
 
 def load_config(path: str | Path) -> dict[str, Any]:
@@ -92,10 +92,28 @@ def main(argv: list[str] | None = None) -> int:
             "labels": torch.tensor(labels),
         }
 
-    tokenizer = AutoTokenizer.from_pretrained(config["model"]["id"])
-    model = AutoModelForCausalLM.from_pretrained(
-        config["model"]["id"], torch_dtype=torch.float16
+    from .model_loader import resolve_device, resolve_dtype
+
+    model_cfg = config.get("model") or {}
+    revision = model_cfg.get("revision")
+    trust_remote_code = bool(model_cfg.get("trust_remote_code", False))
+    local_files_only = bool(model_cfg.get("local_files_only", False))
+    dtype = resolve_dtype(torch, str(model_cfg.get("dtype", "auto")))
+    device = resolve_device(torch, str(model_cfg.get("device", "auto")))
+    tokenizer = AutoTokenizer.from_pretrained(
+        model_cfg["id"],
+        revision=revision,
+        trust_remote_code=trust_remote_code,
+        local_files_only=local_files_only,
     )
+    model: Any = AutoModelForCausalLM.from_pretrained(
+        model_cfg["id"],
+        revision=revision,
+        torch_dtype=dtype,
+        trust_remote_code=trust_remote_code,
+        local_files_only=local_files_only,
+    )
+    model.to(device)
     training = config["training"]
     args_obj = TrainingArguments(
         output_dir=str(out),
@@ -108,8 +126,8 @@ def main(argv: list[str] | None = None) -> int:
         save_strategy=training["save_strategy"],
         logging_steps=int(training["logging_steps"]),
         report_to=[],
-        bf16=False,
-        fp16=torch.cuda.is_available(),
+        bf16=dtype == torch.bfloat16,
+        fp16=dtype == torch.float16,
     )
     trainer = Trainer(
         model=model,
@@ -119,9 +137,9 @@ def main(argv: list[str] | None = None) -> int:
     )
     trainer.train()
     trainer.save_model(str(out / "final"))
-    (out / "weights_sha256.json").write_text(
-        json.dumps(sha256_tree(out / "final"), indent=1) + "\n", encoding="utf-8"
-    )
+    from .checkpoint import write_checkpoint_manifest
+
+    write_checkpoint_manifest(out / "final", out / "checkpoint_manifest.json")
 
     evaluation = config.get("evaluation") or {}
     base_path = evaluation.get("base_report")
@@ -136,6 +154,8 @@ def main(argv: list[str] | None = None) -> int:
         config,
         eval_report=eval_report,
         base_report=base_report,
+        checkpoint_manifest=out / "checkpoint_manifest.json",
+        allow_pending=eval_report is None,
     )
     print(json.dumps(
         {"status": "complete", "checkpoint": "final", "verification": verification},

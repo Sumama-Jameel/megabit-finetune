@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from .corpus import normalize_call
 from .protocol import canon, parse_tool_calls
 from .validate import schema_ok
 
@@ -19,7 +20,15 @@ def grade(case: dict, text: str, tools: list[dict]) -> dict[str, Any]:
         valid, reason = schema_ok(first["name"], first["arguments"], tools)
 
     fail = case.get("fail") or {}
-    fail_call = {"name": fail.get("name"), "arguments": fail.get("args") or {}}
+    raw_arguments = fail.get("arguments")
+    if raw_arguments is None:
+        raw_arguments = fail.get("args") or {}
+    try:
+        fail_call = normalize_call(
+            "<fail>", {"name": fail.get("name"), "arguments": raw_arguments}
+        )
+    except Exception:
+        fail_call = {"name": fail.get("name"), "arguments": {}}
     repeat = any(canon(call) == canon(fail_call) for call in calls)
     if repeat:
         reason = "repeat_fail"

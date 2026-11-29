@@ -18,7 +18,6 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from mbft import corpus, splits  # noqa: E402
 
-
 ERROR_RE = re.compile(
     r"Traceback|\b\w*Error\b\s*:|exit code[:\s]+[1-9]|command not found|"
     r"No such file|Permission denied|FAILED",
@@ -76,7 +75,7 @@ def make_toolcall(tools: list[dict]) -> list[dict]:
         ),
         "todo_write": lambda p: (
             "Record a todo to review the parser module.",
-            {"todos": [{"content": "review parser", "status": "pending"}]},
+            {"todos": [{"id": 1, "title": "review parser", "status": "pending"}]},
         ),
         "todo_read": lambda p: ("Show me the current todo list.", {}),
         "todoread": lambda p: ("Show me the current todo list.", {}),

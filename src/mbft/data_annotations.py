@@ -29,8 +29,11 @@ def validate(record: dict[str, Any]) -> tuple[bool, str]:
     plan = str(record.get("plan") or "").strip()
     if not plan:
         return False, "missing_plan"
+    raw_turn = record.get("turn_index")
+    if not isinstance(raw_turn, (int, str)):
+        return False, "bad_turn_index"
     try:
-        turn = int(record.get("turn_index"))
+        turn = int(raw_turn)
     except (TypeError, ValueError):
         return False, "bad_turn_index"
     if turn < 0:
@@ -57,7 +60,12 @@ def load(path: str | Path) -> dict[str, list[dict[str, Any]]]:
     for line in path.read_text(encoding="utf-8").split("\n"):
         if not line.strip():
             continue
-        record = json.loads(line)
+        try:
+            record = json.loads(line)
+        except Exception as exc:
+            raise AnnotationError(f"{path}: invalid json: {exc}") from exc
+        if not isinstance(record, dict):
+            raise AnnotationError(f"{path}: record must be an object")
         ok, reason = validate(record)
         if not ok:
             raise AnnotationError(f"{path}: {reason}")
@@ -70,6 +78,6 @@ def for_turn(
     index: dict[str, list[dict[str, Any]]], episode_id: str, turn_index: int
 ) -> dict[str, Any] | None:
     for record in index.get(episode_id, []):
-        if int(record.get("turn_index")) == turn_index:
+        if int(record.get("turn_index") or 0) == turn_index:
             return record
     return None

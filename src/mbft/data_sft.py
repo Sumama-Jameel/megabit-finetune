@@ -10,11 +10,12 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Any, Protocol as TypingProtocol
+from typing import Any
+from typing import Protocol as TypingProtocol
 
 from .corpus import SFT_LABELS, Episode, assistant_turns, is_no_tool, is_tool_use
 from .data_annotations import for_turn
-from .protocol import Protocol, assistant_spans, crop_ids
+from .protocol import Protocol, assistant_spans
 from .validate import validate_episode
 
 
@@ -133,7 +134,7 @@ def build(
             kept_prefix = prefix
             dropped = 0
             if len(prefix) > budget:
-                head = protocol.crop_head
+                head = max(min(protocol.crop_head, budget), 0)
                 tail = max(budget - head, 0)
                 kept_prefix = (
                     prefix[:head] + (prefix[-tail:] if tail else [])
@@ -142,6 +143,11 @@ def build(
 
             input_ids = kept_prefix + target
             labels = [-100] * len(kept_prefix) + list(target)
+            if len(input_ids) != len(labels) or len(input_ids) > protocol.max_len:
+                skipped.append(
+                    {"episode": ep.id, "turn": turn_index, "reason": "length_invariant"}
+                )
+                continue
 
             kind = _classify(ep, turn_index, message, total_assistant)
             kind_counts[kind] = kind_counts.get(kind, 0) + 1

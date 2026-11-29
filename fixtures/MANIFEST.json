@@ -1,28 +1,26 @@
 {
  "files": {
-  "toolcall.jsonl": {
-   "rows": 172,
-   "sha256": "c239fa0a0ffb7b1162044a21b9d4d1fdad6e78329b7f02575844af0549348929"
+  "instruct.jsonl": {
+   "rows": 30,
+   "sha256": "3f379a6da16c5b06a3c8b365e0f77a0f0ade8fb7d50180f62e27118e68ed5b45"
   },
   "notool.jsonl": {
    "rows": 40,
    "sha256": "cd73550e77b746a0b6a77764e231d0691a5c03ee8e866303933290f8121cd2ef"
   },
-  "instruct.jsonl": {
-   "rows": 30,
-   "sha256": "3f379a6da16c5b06a3c8b365e0f77a0f0ade8fb7d50180f62e27118e68ed5b45"
-  },
   "recovery.jsonl": {
    "rows": 75,
    "sha256": "1da08f505bacdf39d2777e3efd308ab4ebea2191ad9f3ffacd4dad93963dc7b7"
+  },
+  "toolcall.jsonl": {
+   "rows": 172,
+   "sha256": "3beaf126bff19a534a858a623e60cafcd018591b1aadda939807d3b1fc660603"
   }
  },
+ "schema_version": 2,
  "tools": {
   "file": "tools.json",
-  "sha256": "7be163e7693730a91e0d0302370395020bc181b0305b9fb429acb6c4ce236c99"
- },
- "recovery_origins": {
-  "real": 30,
-  "synthetic": 45
+  "sha256": "7be163e7693730a91e0d0302370395020bc181b0305b9fb429acb6c4ce236c99",
+  "sha256_canonical": "567b873c0f5cce01f8591d33976d6a8f8af8a0fec56729ca7b9e824b6b5adb8d"
  }
 }

@@ -18,7 +18,6 @@ from .checkpoint import (
     run_postchecks,
     save_run_config,
     sha256_file,
-    sha256_tree,
 )
 
 
@@ -100,11 +99,29 @@ def main(argv: list[str] | None = None) -> int:
             "labels": torch.tensor(labels),
         }
 
-    tokenizer = AutoTokenizer.from_pretrained(config["model"]["id"])
-    model = AutoModelForCausalLM.from_pretrained(
-        config["model"]["id"], torch_dtype=torch.float16
+    from .model_loader import resolve_device, resolve_dtype
+
+    model_cfg = config.get("model") or {}
+    revision = model_cfg.get("revision")
+    trust_remote_code = bool(model_cfg.get("trust_remote_code", False))
+    local_files_only = bool(model_cfg.get("local_files_only", False))
+    dtype = resolve_dtype(torch, str(model_cfg.get("dtype", "auto")))
+    device = resolve_device(torch, str(model_cfg.get("device", "auto")))
+    tokenizer = AutoTokenizer.from_pretrained(
+        model_cfg["id"],
+        revision=revision,
+        trust_remote_code=trust_remote_code,
+        local_files_only=local_files_only,
     )
-    use_peft = bool((config.get("model") or {}).get("use_peft"))
+    model: Any = AutoModelForCausalLM.from_pretrained(
+        model_cfg["id"],
+        revision=revision,
+        torch_dtype=dtype,
+        trust_remote_code=trust_remote_code,
+        local_files_only=local_files_only,
+    )
+    model.to(device)
+    use_peft = bool(model_cfg.get("use_peft"))
     if use_peft:
         from peft import LoraConfig, get_peft_model
 
@@ -131,8 +148,8 @@ def main(argv: list[str] | None = None) -> int:
         save_strategy=training["save_strategy"],
         logging_steps=int(training["logging_steps"]),
         report_to=[],
-        bf16=False,
-        fp16=torch.cuda.is_available(),
+        bf16=dtype == torch.bfloat16,
+        fp16=dtype == torch.float16,
     )
     trainer = Trainer(
         model=model, args=args_obj, train_dataset=Rows(data_path), data_collator=collate
@@ -141,9 +158,10 @@ def main(argv: list[str] | None = None) -> int:
     checkpoint_name = "adapter" if use_peft else "final"
     checkpoint_dir = out / checkpoint_name
     trainer.save_model(str(checkpoint_dir))
-    (out / "weights_sha256.json").write_text(
-        json.dumps(sha256_tree(checkpoint_dir), indent=1) + "\n", encoding="utf-8"
-    )
+    from .checkpoint import write_checkpoint_manifest
+    from .eval_run import DEFAULT_SYSTEM
+
+    write_checkpoint_manifest(checkpoint_dir, out / "checkpoint_manifest.json")
 
     from .protocol import Protocol
 
@@ -152,12 +170,36 @@ def main(argv: list[str] | None = None) -> int:
     tools_path = Path(args.tools) if args.tools else fixtures_dir / "tools.json"
     tools = json.loads(tools_path.read_text(encoding="utf-8")) if tools_path.is_file() else []
 
+    base_id = str(model_cfg["id"])
+    evaluation_cfg = config.get("evaluation") or {}
+
     def eval_checkpoint(path: str) -> dict:
         from .eval_run import evaluate_path
 
-        return evaluate_path(path, protocol, fixtures_dir, tools)
+        target = Path(path)
+        is_adapter = (target / "adapter_config.json").is_file()
+        lineage_id = str(evaluation_cfg.get("base_model_id") or base_id)
+        lineage_revision = evaluation_cfg.get("base_model_revision")
+        if lineage_revision is None:
+            lineage_revision = revision if is_adapter else None
+        return evaluate_path(
+            base_id if is_adapter else path,
+            protocol,
+            fixtures_dir,
+            tools,
+            tools_path=tools_path,
+            system=evaluation_cfg.get("system") or DEFAULT_SYSTEM,
+            revision=revision,
+            adapter_path=str(target) if is_adapter else None,
+            dtype=str(model_cfg.get("dtype", "auto")),
+            device=str(model_cfg.get("device", "auto")),
+            trust_remote_code=trust_remote_code,
+            local_files_only=local_files_only,
+            base_model_id=lineage_id,
+            base_revision=lineage_revision,
+        )
 
-    evaluation = config.get("evaluation") or {}
+    evaluation = evaluation_cfg
     base_path = evaluation.get("base_report")
     base_report = load_report(base_path) if base_path and Path(base_path).is_file() else None
     eval_report = (
@@ -165,14 +207,28 @@ def main(argv: list[str] | None = None) -> int:
         if args.eval_report and Path(args.eval_report).is_file()
         else None
     )
+    def merge_with_settings(base: str, adapter_path: str, target: str | Path) -> Path:
+        return merge_adapter(
+            base,
+            adapter_path,
+            target,
+            dtype=str(model_cfg.get("dtype", "auto")),
+            device=str(model_cfg.get("device", "auto")),
+            revision=revision,
+            trust_remote_code=trust_remote_code,
+            local_files_only=local_files_only,
+        )
+
     verification = run_postchecks(
         checkpoint_dir,
         config,
         eval_report=eval_report,
         base_report=base_report,
         adapter_dir=checkpoint_dir if use_peft else None,
-        merge_fn=merge_adapter if evaluation.get("merge_adapter") else None,
+        merge_fn=merge_with_settings if evaluation.get("merge_adapter") else None,
         eval_fn=eval_checkpoint if evaluation.get("merge_adapter") else None,
+        checkpoint_manifest=out / "checkpoint_manifest.json",
+        allow_pending=eval_report is None,
     )
     print(json.dumps(
         {"status": "complete", "checkpoint": checkpoint_name, "verification": verification},

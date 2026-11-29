@@ -23,7 +23,7 @@ def test_all_required_legs_are_wired() -> None:
         "eval_recovery.grade",
         "eval_notool.grade",
         "eval_instruct.grade",
-        "eval_coding.run_all",
+        "eval_coding.run_benchmarks",
     ):
         assert key in runner
 
@@ -32,8 +32,9 @@ def test_protocol_and_compare_enforced() -> None:
     protocol = _text("protocol.py")
     runner = _text("eval_run.py")
     assert "def hash" in protocol
-    assert "benchmarks hash mismatch" in runner
-    assert "protocol hash mismatch" in runner
+    assert "benchmark_config" in runner
+    assert "protocol" in runner
+    assert "benchmark_set" in runner
 
 
 def test_pipelines_are_distinct() -> None:

@@ -15,7 +15,7 @@ import json
 import re
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 ASSISTANT_START = "<|im_start|>assistant"
 TURN_END = "<|im_end|>"
@@ -171,12 +171,12 @@ class Protocol:
         return hashlib.sha256(blob.encode("utf-8")).hexdigest()
 
     @classmethod
-    def from_dict(cls, data: dict) -> "Protocol":
+    def from_dict(cls, data: dict) -> Protocol:
         known = {f for f in cls.__dataclass_fields__}
         return cls(**{k: v for k, v in data.items() if k in known})
 
     @classmethod
-    def from_yaml(cls, path: str | Path) -> "Protocol":
+    def from_yaml(cls, path: str | Path) -> Protocol:
         import yaml
 
         data = yaml.safe_load(Path(path).read_text(encoding="utf-8")) or {}
@@ -187,14 +187,21 @@ class Protocol:
 class ChatTokenizer:
     """Thin wrapper around a Hugging Face tokenizer's native chat template."""
 
-    def __init__(self, model_id: str, trust_remote_code: bool = False) -> None:
+    def __init__(
+        self,
+        model_id: str,
+        trust_remote_code: bool = False,
+        *,
+        local_files_only: bool = False,
+        tokenizer: Any | None = None,
+    ) -> None:
         from transformers import AutoTokenizer
 
         self.model_id = model_id
-        self._tok = AutoTokenizer.from_pretrained(
+        self._tok = tokenizer or AutoTokenizer.from_pretrained(
             model_id,
             trust_remote_code=trust_remote_code,
-            local_files_only=True,
+            local_files_only=local_files_only,
         )
 
     @property
@@ -208,11 +215,14 @@ class ChatTokenizer:
     def render_text(
         self, messages: list[dict], tools: list[dict] | None = None
     ) -> str:
-        return self._tok.apply_chat_template(
-            messages,
-            tools=tools or None,
-            tokenize=False,
-            add_generation_prompt=False,
+        return cast(
+            str,
+            self._tok.apply_chat_template(
+                messages,
+                tools=cast(Any, tools) if tools else None,
+                tokenize=False,
+                add_generation_prompt=False,
+            ),
         )
 
     def render_ids(
@@ -221,15 +231,18 @@ class ChatTokenizer:
         tools: list[dict] | None = None,
         add_generation_prompt: bool = True,
     ) -> list[int]:
-        result = self._tok.apply_chat_template(
-            messages,
-            tools=tools or None,
-            tokenize=True,
-            add_generation_prompt=add_generation_prompt,
+        result = cast(
+            Any,
+            self._tok.apply_chat_template(
+                messages,
+                tools=cast(Any, tools) if tools else None,
+                tokenize=True,
+                add_generation_prompt=add_generation_prompt,
+            ),
         )
         if result and not isinstance(result[0], int):
-            return [result]
-        return list(result)
+            return [int(value) for value in result]
+        return [int(value) for value in result]
 
     def tokenize_with_offsets(self, text: str) -> tuple[list[int], list[tuple[int, int]]]:
         encoded = self._tok(
