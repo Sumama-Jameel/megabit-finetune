@@ -1,0 +1,10 @@
+evaluation:
+  decisive_parser: "strict"
+  general_legs:
+    - "instruct"
+    - "coding"
+  adapters:
+    coding_accuracy:
+      command: "python3 -m evalplus.evaluate --json"
+    coding_agent:
+      command: "python3 -m lcb.evaluate --json"

@@ -1,0 +1,4 @@
+base: ../cpt.yaml
+training:
+  learning_rate: 2.0e-5
+  epochs: 2

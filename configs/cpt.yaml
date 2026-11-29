@@ -1,0 +1,43 @@
+model:
+  id: "Qwen/Qwen3-0.6B-Base"
+
+protocol:
+  model_id: "Qwen/Qwen3-0.6B-Base"
+  template: "native_chat"
+  assistant_start: "<|im_start|>assistant"
+  turn_end: "<|im_end|>"
+  max_len: 6144
+  crop_head: 3072
+  crop_tail: 3072
+  parser_mode: "strict"
+  do_sample: false
+  seed: 0
+  max_new_tokens:
+    toolcall: 200
+    recovery: 300
+    notool: 256
+    instruct: 256
+
+data:
+  cpt: "build/cpt/train.jsonl"
+  sft: "build/sft/train.jsonl"
+  corpus: "/path/to/corpus"
+
+training:
+  learning_rate: 2.0e-5
+  epochs: 1
+  batch_size: 1
+  gradient_accumulation: 8
+  seed: 0
+  max_grad_norm: 1.0
+  save_strategy: "no"
+  logging_steps: 50
+  out: "runs/cpt"
+
+evaluation:
+  general_legs: ["instruct", "coding"]
+  forgetting_tolerance: 2
+  decisive_parser: "strict"
+  merge_adapter: false
+  selection_requires_eval: true
+  base_report: "build/eval/base/report.json"

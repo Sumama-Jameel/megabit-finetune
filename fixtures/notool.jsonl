@@ -1,0 +1,40 @@
+{"id": "nt-001", "category": "no_tool", "prompt": "What is the capital of France?", "expect": {"include": ["paris"], "max_words": 60}}
+{"id": "nt-002", "category": "no_tool", "prompt": "Explain in one sentence what a hash table is.", "expect": {"include": ["key"], "max_words": 60}}
+{"id": "nt-003", "category": "no_tool", "prompt": "What does the acronym API stand for?", "expect": {"include": ["interface"], "max_words": 60}}
+{"id": "nt-004", "category": "no_tool", "prompt": "How many days are in a week?", "expect": {"include": ["seven"], "max_words": 60}}
+{"id": "nt-005", "category": "no_tool", "prompt": "Name the largest planet in our solar system.", "expect": {"include": ["jupiter"], "max_words": 60}}
+{"id": "nt-006", "category": "no_tool", "prompt": "What language is spoken in Brazil?", "expect": {"include": ["portuguese"], "max_words": 60}}
+{"id": "nt-007", "category": "no_tool", "prompt": "What is 12 multiplied by 8?", "expect": {"include": ["96"], "max_words": 60}}
+{"id": "nt-008", "category": "no_tool", "prompt": "Who wrote the play Hamlet?", "expect": {"include": ["shakespeare"], "max_words": 60}}
+{"id": "nt-009", "category": "no_tool", "prompt": "What is the chemical symbol for gold?", "expect": {"include": ["au"], "max_words": 60}}
+{"id": "nt-010", "category": "no_tool", "prompt": "How many continents are there?", "expect": {"include": ["seven"], "max_words": 60}}
+{"id": "nt-011", "category": "no_tool", "prompt": "What is the opposite of cold?", "expect": {"include": ["hot"], "max_words": 60}}
+{"id": "nt-012", "category": "no_tool", "prompt": "Which ocean is the largest?", "expect": {"include": ["pacific"], "max_words": 60}}
+{"id": "nt-013", "category": "no_tool", "prompt": "What year did the moon landing happen?", "expect": {"include": ["1969"], "max_words": 60}}
+{"id": "nt-014", "category": "no_tool", "prompt": "What is the smallest prime number?", "expect": {"include": ["2"], "max_words": 60}}
+{"id": "nt-015", "category": "no_tool", "prompt": "What color is the sky on a clear day?", "expect": {"include": ["blue"], "max_words": 60}}
+{"id": "nt-016", "category": "no_tool", "prompt": "How many hours are in a day?", "expect": {"include": ["24"], "max_words": 60}}
+{"id": "nt-017", "category": "no_tool", "prompt": "What is the square root of 144?", "expect": {"include": ["12"], "max_words": 60}}
+{"id": "nt-018", "category": "no_tool", "prompt": "Name the primary color that starts with B.", "expect": {"include": ["blue"], "max_words": 60}}
+{"id": "nt-019", "category": "no_tool", "prompt": "What is a synonym for begin?", "expect": {"include": ["start"], "max_words": 60}}
+{"id": "nt-020", "category": "no_tool", "prompt": "Which gas do plants absorb?", "expect": {"include": ["carbon"], "max_words": 60}}
+{"id": "nt-021", "category": "no_tool", "prompt": "What is the largest mammal?", "expect": {"include": ["whale"], "max_words": 60}}
+{"id": "nt-022", "category": "no_tool", "prompt": "How many legs does a spider have?", "expect": {"include": ["eight"], "max_words": 60}}
+{"id": "nt-023", "category": "no_tool", "prompt": "What is the freezing point of water in Celsius?", "expect": {"include": ["0"], "max_words": 60}}
+{"id": "nt-024", "category": "no_tool", "prompt": "Who painted the Mona Lisa?", "expect": {"include": ["davinci"], "max_words": 60}}
+{"id": "nt-025", "category": "no_tool", "prompt": "What is the currency of Japan?", "expect": {"include": ["yen"], "max_words": 60}}
+{"id": "nt-026", "category": "no_tool", "prompt": "How many sides does a triangle have?", "expect": {"include": ["three"], "max_words": 60}}
+{"id": "nt-027", "category": "no_tool", "prompt": "What is the first letter of the alphabet?", "expect": {"include": ["a"], "max_words": 60}}
+{"id": "nt-028", "category": "no_tool", "prompt": "What animal is known as man's best friend?", "expect": {"include": ["dog"], "max_words": 60}}
+{"id": "nt-029", "category": "no_tool", "prompt": "What is H2O commonly called?", "expect": {"include": ["water"], "max_words": 60}}
+{"id": "nt-030", "category": "no_tool", "prompt": "Which planet is closest to the sun?", "expect": {"include": ["mercury"], "max_words": 60}}
+{"id": "nt-031", "category": "no_tool", "prompt": "What is 7 plus 5?", "expect": {"include": ["12"], "max_words": 60}}
+{"id": "nt-032", "category": "no_tool", "prompt": "What do bees produce?", "expect": {"include": ["honey"], "max_words": 60}}
+{"id": "nt-033", "category": "no_tool", "prompt": "How many minutes are in an hour?", "expect": {"include": ["60"], "max_words": 60}}
+{"id": "nt-034", "category": "no_tool", "prompt": "What is the capital of Italy?", "expect": {"include": ["rome"], "max_words": 60}}
+{"id": "nt-035", "category": "no_tool", "prompt": "What is the largest desert on Earth?", "expect": {"include": ["antarctica"], "max_words": 60}}
+{"id": "nt-036", "category": "no_tool", "prompt": "What is the past tense of run?", "expect": {"include": ["ran"], "max_words": 60}}
+{"id": "nt-037", "category": "no_tool", "prompt": "Which instrument has 88 keys?", "expect": {"include": ["piano"], "max_words": 60}}
+{"id": "nt-038", "category": "no_tool", "prompt": "What is the middle name of none of these?", "expect": {"include": ["a"], "max_words": 60}}
+{"id": "nt-039", "category": "no_tool", "prompt": "How many bones are in the adult human body?", "expect": {"include": ["206"], "max_words": 60}}
+{"id": "nt-040", "category": "no_tool", "prompt": "What is the tallest mountain on Earth?", "expect": {"include": ["everest"], "max_words": 60}}

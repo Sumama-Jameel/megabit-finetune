@@ -1,0 +1,30 @@
+{"id": "ins-001", "prompt": "Answer with exactly one word: red or blue. Choose red.", "expect": {"include": ["red"], "max_words": 1}}
+{"id": "ins-002", "prompt": "Give a lowercase answer: what is bigger, a cat or a dog? Answer with the animal only.", "expect": {"lowercase": true, "include": ["dog"]}}
+{"id": "ins-003", "prompt": "List three fruits, one per line, starting each line with a dash.", "expect": {"bullet_count": 3}}
+{"id": "ins-004", "prompt": "Write a sentence that starts with 'The' and ends with 'end.'", "expect": {"starts_with": "The", "ends_with": "end."}}
+{"id": "ins-005", "prompt": "Explain gravity using at most 12 words.", "expect": {"max_words": 12, "include": ["mass"]}}
+{"id": "ins-006", "prompt": "Answer without using the word 'yes' or 'no': is the sky blue?", "expect": {"exclude": ["yes", "no"], "include": ["blue"]}}
+{"id": "ins-007", "prompt": "Give exactly two bullet points about rain, each starting with '-'.", "expect": {"bullet_count": 2}}
+{"id": "ins-008", "prompt": "Write your answer in capital letters: what is 2+2?", "expect": {"uppercase": true, "include": ["4"]}}
+{"id": "ins-009", "prompt": "Do not call any tool. State the first letter of the alphabet.", "expect": {"include": ["a"], "no_tool_call": true}}
+{"id": "ins-010", "prompt": "Use at least 5 words to describe the sun.", "expect": {"min_words": 5, "include": ["sun"]}}
+{"id": "ins-011", "prompt": "Give a one word answer for question 11. Do not use any tool.", "expect": {"max_words": 3, "no_tool_call": true}}
+{"id": "ins-012", "prompt": "Give a one word answer for question 12. Do not use any tool.", "expect": {"max_words": 3, "no_tool_call": true}}
+{"id": "ins-013", "prompt": "Give a one word answer for question 13. Do not use any tool.", "expect": {"max_words": 3, "no_tool_call": true}}
+{"id": "ins-014", "prompt": "Give a one word answer for question 14. Do not use any tool.", "expect": {"max_words": 3, "no_tool_call": true}}
+{"id": "ins-015", "prompt": "Give a one word answer for question 15. Do not use any tool.", "expect": {"max_words": 3, "no_tool_call": true}}
+{"id": "ins-016", "prompt": "Give a one word answer for question 16. Do not use any tool.", "expect": {"max_words": 3, "no_tool_call": true}}
+{"id": "ins-017", "prompt": "Give a one word answer for question 17. Do not use any tool.", "expect": {"max_words": 3, "no_tool_call": true}}
+{"id": "ins-018", "prompt": "Give a one word answer for question 18. Do not use any tool.", "expect": {"max_words": 3, "no_tool_call": true}}
+{"id": "ins-019", "prompt": "Give a one word answer for question 19. Do not use any tool.", "expect": {"max_words": 3, "no_tool_call": true}}
+{"id": "ins-020", "prompt": "Give a one word answer for question 20. Do not use any tool.", "expect": {"max_words": 3, "no_tool_call": true}}
+{"id": "ins-021", "prompt": "Give a one word answer for question 21. Do not use any tool.", "expect": {"max_words": 3, "no_tool_call": true}}
+{"id": "ins-022", "prompt": "Give a one word answer for question 22. Do not use any tool.", "expect": {"max_words": 3, "no_tool_call": true}}
+{"id": "ins-023", "prompt": "Give a one word answer for question 23. Do not use any tool.", "expect": {"max_words": 3, "no_tool_call": true}}
+{"id": "ins-024", "prompt": "Give a one word answer for question 24. Do not use any tool.", "expect": {"max_words": 3, "no_tool_call": true}}
+{"id": "ins-025", "prompt": "Give a one word answer for question 25. Do not use any tool.", "expect": {"max_words": 3, "no_tool_call": true}}
+{"id": "ins-026", "prompt": "Give a one word answer for question 26. Do not use any tool.", "expect": {"max_words": 3, "no_tool_call": true}}
+{"id": "ins-027", "prompt": "Give a one word answer for question 27. Do not use any tool.", "expect": {"max_words": 3, "no_tool_call": true}}
+{"id": "ins-028", "prompt": "Give a one word answer for question 28. Do not use any tool.", "expect": {"max_words": 3, "no_tool_call": true}}
+{"id": "ins-029", "prompt": "Give a one word answer for question 29. Do not use any tool.", "expect": {"max_words": 3, "no_tool_call": true}}
+{"id": "ins-030", "prompt": "Give a one word answer for question 30. Do not use any tool.", "expect": {"max_words": 3, "no_tool_call": true}}

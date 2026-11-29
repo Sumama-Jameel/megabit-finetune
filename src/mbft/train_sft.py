@@ -1,0 +1,185 @@
+"""Supervised fine-tuning entry point.
+
+Targets are assistant actions and final answers only. System, user, tool, and
+padding tokens are masked. Checkpoint verification, merged-versus-adapter
+comparison, and the forgetting check are part of the run record. Selection is
+never based on training loss alone.
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any
+
+from .checkpoint import (
+    load_report,
+    merge_adapter,
+    run_postchecks,
+    save_run_config,
+    sha256_file,
+    sha256_tree,
+)
+
+
+def load_config(path: str | Path) -> dict[str, Any]:
+    import yaml
+
+    path = Path(path)
+    data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    base = data.pop("base", None)
+    if base:
+        parent = yaml.safe_load((path.parent / base).read_text(encoding="utf-8")) or {}
+        for key, value in data.items():
+            if isinstance(value, dict) and isinstance(parent.get(key), dict):
+                parent[key].update(value)
+            else:
+                parent[key] = value
+        return parent
+    return data
+
+
+def main(argv: list[str] | None = None) -> int:
+    import argparse
+
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--config", required=True)
+    ap.add_argument("--data", help="SFT train.jsonl, defaults to config data.sft")
+    ap.add_argument("--out", help="output dir, defaults to config training.out")
+    ap.add_argument("--eval-report", help="evaluation report for the trained arm")
+    ap.add_argument("--fixtures", default="fixtures")
+    ap.add_argument("--tools", help="tools JSON, defaults to fixtures/tools.json")
+    args = ap.parse_args(argv)
+
+    config = load_config(args.config)
+    data_path = Path(args.data or config["data"]["sft"])
+    out = Path(args.out or config["training"]["out"])
+    out.mkdir(parents=True, exist_ok=True)
+
+    hashes = {
+        "config": sha256_file(args.config),
+        "data": sha256_file(data_path),
+        "manifest": sha256_file(data_path.with_name("manifest.json")),
+    }
+    save_run_config(out, config, hashes)
+
+    import torch
+    from torch.utils.data import Dataset
+    from transformers import (
+        AutoModelForCausalLM,
+        AutoTokenizer,
+        Trainer,
+        TrainingArguments,
+    )
+
+    class Rows(Dataset):
+        def __init__(self, path: Path) -> None:
+            self.rows = [
+                json.loads(line)
+                for line in path.read_text(encoding="utf-8").splitlines()
+                if line.strip()
+            ]
+
+        def __len__(self) -> int:
+            return len(self.rows)
+
+        def __getitem__(self, i: int) -> dict:
+            return {
+                "input_ids": self.rows[i]["input_ids"],
+                "labels": self.rows[i]["labels"],
+            }
+
+    def collate(batch: list[dict]) -> dict:
+        pad = tokenizer.pad_token_id or tokenizer.eos_token_id
+        width = max(len(row["input_ids"]) for row in batch)
+        ids = [row["input_ids"] + [pad] * (width - len(row["input_ids"])) for row in batch]
+        labels = [row["labels"] + [-100] * (width - len(row["labels"])) for row in batch]
+        return {
+            "input_ids": torch.tensor(ids),
+            "attention_mask": torch.tensor([[1] * len(r["input_ids"]) for r in batch]),
+            "labels": torch.tensor(labels),
+        }
+
+    tokenizer = AutoTokenizer.from_pretrained(config["model"]["id"])
+    model = AutoModelForCausalLM.from_pretrained(
+        config["model"]["id"], torch_dtype=torch.float16
+    )
+    use_peft = bool((config.get("model") or {}).get("use_peft"))
+    if use_peft:
+        from peft import LoraConfig, get_peft_model
+
+        peft_cfg = (config.get("model") or {}).get("lora") or {}
+        model = get_peft_model(
+            model,
+            LoraConfig(
+                r=int(peft_cfg.get("r", 16)),
+                lora_alpha=int(peft_cfg.get("alpha", 32)),
+                lora_dropout=float(peft_cfg.get("dropout", 0.05)),
+                target_modules=peft_cfg.get("target_modules") or None,
+                task_type="CAUSAL_LM",
+            ),
+        )
+    training = config["training"]
+    args_obj = TrainingArguments(
+        output_dir=str(out),
+        learning_rate=float(training["learning_rate"]),
+        num_train_epochs=int(training["epochs"]),
+        per_device_train_batch_size=int(training["batch_size"]),
+        gradient_accumulation_steps=int(training["gradient_accumulation"]),
+        seed=int(training["seed"]),
+        max_grad_norm=float(training["max_grad_norm"]),
+        save_strategy=training["save_strategy"],
+        logging_steps=int(training["logging_steps"]),
+        report_to=[],
+        bf16=False,
+        fp16=torch.cuda.is_available(),
+    )
+    trainer = Trainer(
+        model=model, args=args_obj, train_dataset=Rows(data_path), data_collator=collate
+    )
+    trainer.train()
+    checkpoint_name = "adapter" if use_peft else "final"
+    checkpoint_dir = out / checkpoint_name
+    trainer.save_model(str(checkpoint_dir))
+    (out / "weights_sha256.json").write_text(
+        json.dumps(sha256_tree(checkpoint_dir), indent=1) + "\n", encoding="utf-8"
+    )
+
+    from .protocol import Protocol
+
+    protocol = Protocol.from_dict(config.get("protocol") or {})
+    fixtures_dir = Path(args.fixtures)
+    tools_path = Path(args.tools) if args.tools else fixtures_dir / "tools.json"
+    tools = json.loads(tools_path.read_text(encoding="utf-8")) if tools_path.is_file() else []
+
+    def eval_checkpoint(path: str) -> dict:
+        from .eval_run import evaluate_path
+
+        return evaluate_path(path, protocol, fixtures_dir, tools)
+
+    evaluation = config.get("evaluation") or {}
+    base_path = evaluation.get("base_report")
+    base_report = load_report(base_path) if base_path and Path(base_path).is_file() else None
+    eval_report = (
+        load_report(args.eval_report)
+        if args.eval_report and Path(args.eval_report).is_file()
+        else None
+    )
+    verification = run_postchecks(
+        checkpoint_dir,
+        config,
+        eval_report=eval_report,
+        base_report=base_report,
+        adapter_dir=checkpoint_dir if use_peft else None,
+        merge_fn=merge_adapter if evaluation.get("merge_adapter") else None,
+        eval_fn=eval_checkpoint if evaluation.get("merge_adapter") else None,
+    )
+    print(json.dumps(
+        {"status": "complete", "checkpoint": checkpoint_name, "verification": verification},
+        indent=2,
+    ))
+    return verification["ok"] and 0 or 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

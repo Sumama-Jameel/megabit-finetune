@@ -1,0 +1,16 @@
+build/
+runs/
+*.pyc
+__pycache__/
+.pytest_cache/
+.venv/
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+.secrets/
+keys/
+id_rsa
+credentials

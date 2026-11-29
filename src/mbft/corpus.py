@@ -1,0 +1,186 @@
+"""Load episode rows from a corpus directory.
+
+The loader is deliberately narrow: it reads only
+``episodes/<id>/<id>.sample.jsonl`` and returns the fields the pipelines need.
+It does not read raw logs, evidence files, or anything outside the corpus.
+"""
+
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any, Iterator
+
+#: labels that may enter a training output unconditionally
+TRAINABLE_LABELS = frozenset({"action_only", "legacy_unplanned"})
+#: labels that may enter a training output as documented optional action rows
+OPTIONAL_LABELS = frozenset({"network_dependent", "quarantine_test_only"})
+#: labels that may enter the supervised split
+SFT_LABELS = frozenset({"action_only"})
+#: labels that are excluded, with a recorded reason
+EXCLUDED_LABELS = frozenset({"research_only"})
+
+VALID_ROLES = frozenset({"system", "user", "assistant", "tool"})
+
+
+class CorpusError(ValueError):
+    """A corpus row is missing or malformed."""
+
+
+@dataclass(frozen=True)
+class Episode:
+    id: str
+    messages: list[dict[str, Any]]
+    tools: list[dict[str, Any]]
+    metadata: dict[str, Any]
+    verification: dict[str, Any]
+    path: Path
+
+    @property
+    def label(self) -> str:
+        return str(self.metadata.get("split") or "unknown")
+
+    @property
+    def tests_passed(self) -> bool:
+        return self.verification.get("passed") is True
+
+    @property
+    def reasoning_available(self) -> bool:
+        return self.metadata.get("reasoning_available") is True
+
+
+def iter_sample_paths(root: str | Path) -> Iterator[Path]:
+    root = Path(root)
+    episodes = root / "episodes"
+    if not episodes.is_dir():
+        raise CorpusError(f"no episodes directory under {root}")
+    for path in sorted(episodes.glob("*/*.sample.jsonl")):
+        yield path
+
+
+def _check_messages(episode_id: str, messages: Any) -> list[dict[str, Any]]:
+    if not isinstance(messages, list) or not messages:
+        raise CorpusError(f"{episode_id}: messages must be a non-empty list")
+    for index, message in enumerate(messages):
+        if not isinstance(message, dict):
+            raise CorpusError(f"{episode_id}: message {index} is not an object")
+        role = message.get("role")
+        if role not in VALID_ROLES:
+            raise CorpusError(f"{episode_id}: message {index} has role {role!r}")
+        if role == "assistant":
+            for call in message.get("tool_calls") or []:
+                normalize_call(episode_id, call)
+    return messages
+
+
+def _check_tools(episode_id: str, tools: Any) -> list[dict[str, Any]]:
+    if tools is None:
+        return []
+    if not isinstance(tools, list):
+        raise CorpusError(f"{episode_id}: tools must be a list")
+    for tool in tools:
+        function = (tool or {}).get("function")
+        if not isinstance(function, dict) or not function.get("name"):
+            raise CorpusError(f"{episode_id}: tool without a function name")
+    return tools
+
+
+def load_episode(path: str | Path) -> Episode:
+    path = Path(path)
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError as exc:
+        raise CorpusError(f"cannot read {path}: {exc}") from exc
+    rows = [line for line in text.split("\n") if line.strip()]
+    if len(rows) != 1:
+        raise CorpusError(f"{path}: expected exactly one row, found {len(rows)}")
+    try:
+        row = json.loads(rows[0])
+    except json.JSONDecodeError as exc:
+        raise CorpusError(f"{path}: invalid JSON: {exc}") from exc
+
+    episode_id = str(row.get("id") or path.name.split(".")[0])
+    messages = _check_messages(episode_id, row.get("messages"))
+    tools = _check_tools(episode_id, row.get("tools"))
+    metadata = row.get("metadata") if isinstance(row.get("metadata"), dict) else {}
+    verification = (
+        row.get("verification") if isinstance(row.get("verification"), dict) else {}
+    )
+    return Episode(
+        id=episode_id,
+        messages=messages,
+        tools=tools,
+        metadata=metadata,
+        verification=verification,
+        path=path,
+    )
+
+
+def load_corpus(root: str | Path) -> list[Episode]:
+    episodes = [load_episode(path) for path in iter_sample_paths(root)]
+    if not episodes:
+        raise CorpusError(f"no episode rows under {root}")
+    ids = [episode.id for episode in episodes]
+    if len(ids) != len(set(ids)):
+        raise CorpusError("duplicate episode ids in corpus")
+    return episodes
+
+
+def normalize_call(episode_id: str, call: Any) -> dict[str, Any]:
+    """Return ``{name, arguments}`` from a flat or OpenAI-shaped call."""
+
+    if not isinstance(call, dict):
+        raise CorpusError(f"{episode_id}: tool call is not an object")
+    function = call.get("function")
+    source = function if isinstance(function, dict) else call
+    name = source.get("name")
+    arguments = source.get("arguments")
+    if not isinstance(name, str) or not name:
+        raise CorpusError(f"{episode_id}: tool call without a name")
+    if arguments is None:
+        arguments = {}
+    if isinstance(arguments, str):
+        try:
+            arguments = json.loads(arguments)
+        except json.JSONDecodeError as exc:
+            raise CorpusError(
+                f"{episode_id}: tool call arguments are not JSON: {exc}"
+            ) from exc
+    if not isinstance(arguments, dict):
+        raise CorpusError(f"{episode_id}: tool call arguments are not an object")
+    return {"name": name, "arguments": arguments}
+
+
+def tool_calls(message: dict[str, Any]) -> list[dict[str, Any]]:
+    return [
+        normalize_call("<message>", call)
+        for call in (message.get("tool_calls") or [])
+    ]
+
+
+def assistant_turns(
+    messages: list[dict[str, Any]],
+) -> Iterator[tuple[int, dict[str, Any]]]:
+    for index, message in enumerate(messages):
+        if message.get("role") == "assistant":
+            yield index, message
+
+
+def has_content(message: dict[str, Any]) -> bool:
+    return bool((message.get("content") or "").strip())
+
+
+def is_tool_use(message: dict[str, Any]) -> bool:
+    return bool(message.get("tool_calls"))
+
+
+def is_no_tool(message: dict[str, Any]) -> bool:
+    return has_content(message) and not message.get("tool_calls")
+
+
+def summary(episodes: list[Episode]) -> dict[str, int]:
+    counts: dict[str, int] = {}
+    for episode in episodes:
+        counts[episode.label] = counts.get(episode.label, 0) + 1
+    return dict(sorted(counts.items()))

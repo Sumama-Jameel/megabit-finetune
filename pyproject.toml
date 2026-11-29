@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mbft"
+version = "0.1.0"
+description = "Fine-tuning data builders, evaluation harness, and training entry points for coding-agent trajectories."
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.10"
+dependencies = []
+
+[project.optional-dependencies]
+train = ["torch", "transformers>=4.51", "jinja2>=3.1", "peft", "datasets", "pyyaml"]
+eval = ["transformers>=4.51", "jinja2>=3.1", "pyyaml"]
+dev = ["pytest", "pyyaml"]
+
+[project.scripts]
+mbft = "mbft.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
