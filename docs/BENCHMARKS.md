@@ -25,7 +25,7 @@ EvalPlus is the official HumanEval plus extension. Inside Docker the harness
 calls its CLI with the model mounted read only:
 
 ```bash
-python3 -m evalplus.evaluate --model /model --dataset humaneval --backend hf --greedy --force-base-prompt --output-file /out/evalplus.json
+python3 -m evalplus.evaluate --model /model --dataset humaneval --backend hf --greedy --force-base-prompt
 ```
 
 The report records `pass@1` for the base tests and the plus tests. If the raw

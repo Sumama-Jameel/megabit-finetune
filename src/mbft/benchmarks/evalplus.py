@@ -64,6 +64,15 @@ def _parse(path: Path) -> tuple[dict[str, float | int], int, int, str | None, bo
     return metrics, total, passed, str(dataset_hash) if dataset_hash else None, derived
 
 
+def _find_output(out_dir: Path) -> Path:
+    candidates = sorted(out_dir.rglob("*_eval_results.json"))
+    if not candidates:
+        candidates = sorted(out_dir.rglob("eval_results.json"))
+    if not candidates:
+        raise BenchmarkError("evalplus did not write an eval results file")
+    return candidates[-1]
+
+
 def run(
     model_path: str,
     out_dir: str | Path,
@@ -91,7 +100,6 @@ def run(
     local_model = resolve_local_model_path(model_path)
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
-    output_path = out / "evalplus.json"
     log_path = Path(log_dir) / "evalplus.log" if log_dir else out / "evalplus.log"
 
     flags: list[str] = []
@@ -110,8 +118,6 @@ def run(
         dataset,
         "--backend",
         backend,
-        "--output-file",
-        str(output_path),
         *flags,
     ]
 
@@ -131,8 +137,6 @@ def run(
             dataset,
             "--backend",
             backend,
-            "--output-file",
-            "/out/evalplus.json",
             *flags,
         ]
         command, name = docker_command(
@@ -185,8 +189,7 @@ def run(
             image_digest=image_digest,
             sandbox=sandbox,
         )
-    if not output_path.is_file():
-        raise BenchmarkError(f"evalplus did not write {output_path}")
+    output_path = _find_output(out)
     metrics, total, passed, dataset_hash, derived = _parse(output_path)
     output_path_str, output_hash = output_record(output_path)
     return BenchmarkResult(

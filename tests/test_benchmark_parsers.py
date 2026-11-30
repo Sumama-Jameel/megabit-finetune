@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 
 from mbft.benchmarks.base import benchmark_fingerprint
+from mbft.benchmarks.evalplus import _find_output as find_evalplus_output
 from mbft.benchmarks.evalplus import _parse as parse_evalplus
 from mbft.benchmarks.livecodebench import _parse as parse_lcb
 
@@ -32,6 +33,14 @@ def test_evalplus_counts_tasks(tmp_path) -> None:
     assert total == 2
     assert passed == 1
     assert derived is False
+
+
+def test_evalplus_finds_auto_named_output(tmp_path) -> None:
+    nested = tmp_path / "evalplus_results" / "humaneval"
+    nested.mkdir(parents=True)
+    expected = nested / "model_eval_results.json"
+    expected.write_text("{}", encoding="utf-8")
+    assert find_evalplus_output(tmp_path) == expected
 
 
 def test_lcb_requires_all_graded_cases(tmp_path) -> None:
