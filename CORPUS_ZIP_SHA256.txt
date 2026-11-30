@@ -1,0 +1,7 @@
+{
+  "zip": "corpus-66.zip",
+  "sha256": "f7f6dd2f0af533b55881bf1360b179331fb6661619f610d08b56ee7aa7f0847e",
+  "bytes": 4874364,
+  "sample_rows": 66,
+  "episode_rows": 66
+}

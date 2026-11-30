@@ -148,6 +148,20 @@ python3 -m mbft.cli verify-run --checkpoint runs/sft/adapter --config configs/sf
 writes the report, the raw benchmark files, and the machine check to
 `evidence/base_eval/`. A smoke report is never accepted as evidence.
 
+## Corpus ZIP
+
+`corpus-66.zip` contains the 66 published episodes. Unzip it at
+the repository root:
+
+```bash
+unzip corpus-66.zip
+python3 corpus/verify.py
+python3 -m mbft.cli splits --corpus corpus --out build
+```
+
+The folder names are the real episode IDs, not `episode_001`. The data is
+unchanged. `CORPUS_ZIP_SHA256.txt` records the ZIP hash and row counts.
+
 ## What is real
 
 Every real report records:

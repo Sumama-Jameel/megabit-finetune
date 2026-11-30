@@ -227,14 +227,17 @@ class ChatTokenizer:
         local_files_only: bool = False,
         tokenizer: Any | None = None,
     ) -> None:
-        from transformers import AutoTokenizer
-
         self.model_id = model_id
-        self._tok = tokenizer or AutoTokenizer.from_pretrained(
-            model_id,
-            trust_remote_code=trust_remote_code,
-            local_files_only=local_files_only,
-        )
+        if tokenizer is not None:
+            self._tok = tokenizer
+        else:
+            from transformers import AutoTokenizer
+
+            self._tok = AutoTokenizer.from_pretrained(
+                model_id,
+                trust_remote_code=trust_remote_code,
+                local_files_only=local_files_only,
+            )
 
     @property
     def eos_id(self) -> int | None:

@@ -31,7 +31,21 @@ python3 -m mbft.cli fixtures lint --fixtures fixtures
 Verification checks hashes. Lint checks that every expected call matches the
 tool schema.
 
-## 3. Pin benchmark images
+## 3. Unpack the corpus
+
+The repo ships `corpus-66.zip` with all 66 published episodes.
+Unzip it at the repository root and verify it:
+
+```bash
+unzip corpus-66.zip
+python3 corpus/verify.py
+python3 -m mbft.cli splits --corpus corpus --out build
+```
+
+The episode folders use the real 16-character IDs. Do not rename them. Use
+`corpus` as the `--corpus` argument for all data commands.
+
+## 4. Pin benchmark images
 
 ```bash
 python3 -m mbft.cli benchmarks pin --config configs/eval.yaml
@@ -40,7 +54,7 @@ python3 -m mbft.cli benchmarks pin --config configs/eval.yaml
 Put the printed digests into `configs/eval.yaml`. Set
 `benchmarks.livecodebench.model_release_date` for a real LiveCodeBench run.
 
-## 4. Build data
+## 5. Build data
 
 ```bash
 python3 -m mbft.cli splits --corpus /path/to/corpus --out build
@@ -48,7 +62,7 @@ python3 -m mbft.cli cpt --corpus /path/to/corpus --split build/splits.json --out
 python3 -m mbft.cli sft --corpus /path/to/corpus --split build/splits.json --out build/sft
 ```
 
-## 5. Real base run
+## 6. Real base run
 
 ```bash
 python3 -m mbft.cli eval --model Qwen/Qwen3-0.6B-Base --arm base --fixtures fixtures --out build/eval/base --eval-config configs/eval.yaml
@@ -63,7 +77,7 @@ For a base run without coding benchmarks:
 python3 -m mbft.cli eval --model Qwen/Qwen3-0.6B-Base --arm base --fixtures fixtures --out build/eval/base --eval-config configs/eval.yaml --skip-benchmarks
 ```
 
-## 6. Train
+## 7. Train
 
 ```bash
 python3 -m mbft.cli train-cpt --config configs/cpt.yaml
@@ -77,7 +91,7 @@ checkpoint.
 Training exits zero with a pending verification state. Final selection happens
 after evaluation.
 
-## 7. Real trained run
+## 8. Real trained run
 
 For an adapter:
 
@@ -91,7 +105,7 @@ For a full merged model:
 python3 -m mbft.cli eval --model runs/cpt/final --base-model Qwen/Qwen3-0.6B-Base --arm trained --fixtures fixtures --out build/eval/trained --eval-config configs/eval.yaml
 ```
 
-## 8. Compare
+## 9. Compare
 
 ```bash
 python3 -m mbft.cli compare --base build/eval/base/report.json --trained build/eval/trained/report.json --out build/eval/compare.json
@@ -99,7 +113,7 @@ python3 -m mbft.cli compare --base build/eval/base/report.json --trained build/e
 
 The compare command exits non zero when the reports are not comparable.
 
-## 9. Verify a checkpoint
+## 10. Verify a checkpoint
 
 ```bash
 python3 -m mbft.cli verify-run --checkpoint runs/sft/adapter --config configs/sft.yaml --eval-report build/eval/trained/report.json --checkpoint-manifest runs/sft/checkpoint_manifest.json
