@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from mbft.protocol import (
+    ChatTokenizer,
     Protocol,
     assistant_spans,
     canon,
@@ -57,3 +58,15 @@ def test_assistant_spans() -> None:
 
 def test_canon() -> None:
     assert canon({"b": 1, "a": 2}) == '{"a": 2, "b": 1}'
+
+
+def test_render_ids_accepts_dict_results() -> None:
+    class FakeTokenizer:
+        eos_token_id = 2
+        pad_token_id = 1
+
+        def apply_chat_template(self, messages, tools=None, tokenize=False, add_generation_prompt=False):
+            return {"input_ids": [1, 2, 3]}
+
+    tokenizer = ChatTokenizer("fake", tokenizer=FakeTokenizer())
+    assert tokenizer.render_ids([{"role": "user", "content": "x"}]) == [1, 2, 3]

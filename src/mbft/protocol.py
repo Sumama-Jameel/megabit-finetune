@@ -240,8 +240,14 @@ class ChatTokenizer:
                 add_generation_prompt=add_generation_prompt,
             ),
         )
-        if result and not isinstance(result[0], int):
-            return [int(value) for value in result]
+        if hasattr(result, "get"):
+            result = result.get("input_ids") or result.get("ids")
+        if hasattr(result, "tolist"):
+            result = result.tolist()
+        if isinstance(result, (list, tuple)) and result and isinstance(result[0], (list, tuple)):
+            result = result[0]
+        if not isinstance(result, (list, tuple)):
+            raise ValueError("apply_chat_template did not return token ids")
         return [int(value) for value in result]
 
     def tokenize_with_offsets(self, text: str) -> tuple[list[int], list[tuple[int, int]]]:
