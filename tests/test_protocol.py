@@ -70,3 +70,26 @@ def test_render_ids_accepts_dict_results() -> None:
 
     tokenizer = ChatTokenizer("fake", tokenizer=FakeTokenizer())
     assert tokenizer.render_ids([{"role": "user", "content": "x"}]) == [1, 2, 3]
+
+
+def test_render_ids_normalizes_messages_for_chat_template() -> None:
+    captured = {}
+
+    class FakeTokenizer:
+        eos_token_id = 2
+        pad_token_id = 1
+
+        def apply_chat_template(self, messages, tools=None, tokenize=False, add_generation_prompt=False):
+            captured["messages"] = messages
+            return {"input_ids": [1]}
+
+    tokenizer = ChatTokenizer("fake", tokenizer=FakeTokenizer())
+    messages = [
+        {"role": "assistant", "tool_calls": [{"id": "x", "name": "read", "arguments": {"file_path": "/x"}}]},
+        {"role": "tool", "content": "ok"},
+    ]
+    tokenizer.render_ids(messages)
+    rendered = captured["messages"]
+    assert rendered[0]["content"] == ""
+    assert rendered[0]["tool_calls"][0]["function"]["name"] == "read"
+    assert rendered[0]["tool_calls"][0]["id"] == "x"

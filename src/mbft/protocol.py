@@ -184,6 +184,38 @@ class Protocol:
         return cls.from_dict(protocol)
 
 
+def _normalize_tool_call(call: Any) -> dict[str, Any]:
+    if not isinstance(call, dict):
+        return {"id": "", "type": "function", "function": {"name": "", "arguments": "{}"}}
+    function = call.get("function") if isinstance(call.get("function"), dict) else None
+    name = function.get("name") if function else call.get("name")
+    arguments = function.get("arguments") if function else call.get("arguments")
+    if not isinstance(arguments, str):
+        arguments = json.dumps(arguments or {}, ensure_ascii=False)
+    return {
+        "id": str(call.get("id") or ""),
+        "type": "function",
+        "function": {
+            "name": str(name or ""),
+            "arguments": arguments,
+        },
+    }
+
+
+def _normalize_messages(messages: list[dict]) -> list[dict]:
+    normalized: list[dict] = []
+    for message in messages:
+        row = dict(message)
+        content = row.get("content")
+        if not isinstance(content, str):
+            row["content"] = "" if content is None else str(content)
+        calls = row.get("tool_calls")
+        if isinstance(calls, list):
+            row["tool_calls"] = [_normalize_tool_call(call) for call in calls]
+        normalized.append(row)
+    return normalized
+
+
 class ChatTokenizer:
     """Thin wrapper around a Hugging Face tokenizer's native chat template."""
 
@@ -218,7 +250,7 @@ class ChatTokenizer:
         return cast(
             str,
             self._tok.apply_chat_template(
-                messages,
+                _normalize_messages(messages),
                 tools=cast(Any, tools) if tools else None,
                 tokenize=False,
                 add_generation_prompt=False,
@@ -234,7 +266,7 @@ class ChatTokenizer:
         result = cast(
             Any,
             self._tok.apply_chat_template(
-                messages,
+                _normalize_messages(messages),
                 tools=cast(Any, tools) if tools else None,
                 tokenize=True,
                 add_generation_prompt=add_generation_prompt,
