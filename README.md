@@ -160,7 +160,9 @@ python3 -m mbft.cli splits --corpus corpus --out build
 ```
 
 The folder names are the real episode IDs, not `episode_001`. The data is
-unchanged. `CORPUS_ZIP_SHA256.txt` records the ZIP hash and row counts.
+unchanged. Every episode includes its `evidence` folder. `CORPUS_ZIP_SHA256.txt`
+records the ZIP hash and row counts. `sft_exclusions.json` lists the 20 briefing
+ineligible episodes and the 5 schema invalid action-only episodes with reasons.
 
 ## What is real
 

@@ -50,6 +50,13 @@ class Episode:
     def reasoning_available(self) -> bool:
         return self.metadata.get("reasoning_available") is True
 
+    @property
+    def briefing_ineligible(self) -> bool:
+        return (
+            self.metadata.get("sft_eligible") is False
+            or self.metadata.get("git_guidance") == "false_git_useless"
+        )
+
 
 def iter_sample_paths(root: str | Path) -> Iterator[Path]:
     root = Path(root)
@@ -94,6 +101,21 @@ def _check_tools(episode_id: str, tools: Any) -> list[dict[str, Any]]:
     return tools
 
 
+def _attach_briefing_policy(path: Path, metadata: dict[str, Any]) -> None:
+    policy_path = path.parent / "evidence" / "briefing_policy.json"
+    if not policy_path.is_file():
+        return
+    try:
+        policy = json.loads(policy_path.read_text(encoding="utf-8"))
+    except Exception as exc:
+        raise CorpusError(f"{path}: invalid briefing policy: {exc}") from exc
+    if not isinstance(policy, dict):
+        raise CorpusError(f"{path}: briefing policy must be an object")
+    metadata["briefing_policy"] = policy
+    metadata["sft_eligible"] = policy.get("sft_eligible")
+    metadata["git_guidance"] = policy.get("git_guidance")
+
+
 def load_episode(path: str | Path) -> Episode:
     path = Path(path)
     try:
@@ -119,6 +141,7 @@ def load_episode(path: str | Path) -> Episode:
     verification: dict[str, Any] = (
         raw_verification if isinstance(raw_verification, dict) else {}
     )
+    _attach_briefing_policy(path, metadata)
     return Episode(
         id=episode_id,
         messages=messages,

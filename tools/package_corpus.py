@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Package the 66 published trajectory episodes for the fine-tuning repo."""
+"""Package the 66 legacy trajectory episodes and all their evidence."""
 
 from __future__ import annotations
 
@@ -7,13 +7,12 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
-from zipfile import ZIP_DEFLATED, ZipFile
+from zipfile import ZIP_STORED, ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_SOURCE = Path("/home/sumama/Private") / ("megabit" + "-trajectories")
 EXPECTED_EPISODES = 66
 TOP_LEVEL_FILES = (
-    "training_manifest.json",
     "release_manifest.json",
     "verify.py",
     "README.md",
@@ -22,6 +21,7 @@ TOP_LEVEL_FILES = (
     "THIRD_PARTY_NOTICES.md",
     "counts.json",
 )
+REPO_FILES = ("sft_exclusions.json",)
 
 
 def sha256(path: str | Path) -> str:
@@ -43,23 +43,29 @@ def build(source: str | Path, out: str | Path, hash_out: str | Path) -> dict:
         raise SystemExit(f"missing training manifest: {manifest_path}")
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     entries = manifest.get("episodes") or []
-    if not isinstance(entries, list) or len(entries) != EXPECTED_EPISODES:
-        raise SystemExit(f"expected {EXPECTED_EPISODES} manifest episodes, found {len(entries)}")
+    if not isinstance(entries, list):
+        raise SystemExit("training manifest episodes must be a list")
     by_id = {
         str(entry.get("episode")): entry
         for entry in entries
         if isinstance(entry, dict) and entry.get("episode")
     }
-    samples = sorted((root / "episodes").glob("*/*.sample.jsonl"))
-    if len(samples) != EXPECTED_EPISODES:
-        raise SystemExit(f"expected {EXPECTED_EPISODES} sample rows, found {len(samples)}")
+    legacy_ids = sorted(
+        path.parent.parent.name
+        for path in (root / "episodes").glob("*/evidence/briefing_policy.json")
+    )
+    if len(legacy_ids) != EXPECTED_EPISODES:
+        raise SystemExit(
+            f"expected {EXPECTED_EPISODES} legacy episodes, found {len(legacy_ids)}"
+        )
 
     target.parent.mkdir(parents=True, exist_ok=True)
-    with ZipFile(target, "w", ZIP_DEFLATED) as archive:
-        for sample in samples:
-            episode_id = sample.parent.name
-            if sample.name != f"{episode_id}.sample.jsonl":
-                raise SystemExit(f"sample name does not match episode id: {sample}")
+    with ZipFile(target, "w", ZIP_STORED) as archive:
+        for episode_id in legacy_ids:
+            episode_dir = root / "episodes" / episode_id
+            sample = episode_dir / f"{episode_id}.sample.jsonl"
+            if not sample.is_file():
+                raise SystemExit(f"sample row missing: {sample}")
             entry = by_id.get(episode_id)
             if not isinstance(entry, dict):
                 raise SystemExit(f"episode missing from manifest: {episode_id}")
@@ -68,21 +74,27 @@ def build(source: str | Path, out: str | Path, hash_out: str | Path) -> dict:
                 raise SystemExit(f"manifest sample missing: {manifest_file}")
             if sha256(manifest_file) != entry.get("sha256"):
                 raise SystemExit(f"sample hash mismatch: {episode_id}")
-            names = [
-                f"{episode_id}.sample.jsonl",
-                f"{episode_id}.episode.jsonl",
-                "finalization.json",
-            ]
-            variant = sample.parent / f"{episode_id}.sample_v2.jsonl"
-            if variant.is_file():
-                names.append(variant.name)
-            for name in names:
-                path = sample.parent / name
-                if not path.is_file():
-                    raise SystemExit(f"missing corpus file: {path}")
-                archive.write(path, f"corpus/episodes/{episode_id}/{name}")
+            for path in sorted(episode_dir.rglob("*")):
+                if path.is_file():
+                    relative = path.relative_to(episode_dir)
+                    archive.write(path, f"corpus/episodes/{episode_id}/{relative}")
+        legacy_set = set(legacy_ids)
+        legacy_manifest = dict(manifest)
+        legacy_manifest["episodes"] = [
+            entry
+            for entry in entries
+            if isinstance(entry, dict) and str(entry.get("episode")) in legacy_set
+        ]
+        archive.writestr(
+            "corpus/training_manifest.json",
+            json.dumps(legacy_manifest, indent=2, sort_keys=True) + "\n",
+        )
         for name in TOP_LEVEL_FILES:
             path = root / name
+            if path.is_file():
+                archive.write(path, f"corpus/{name}")
+        for name in REPO_FILES:
+            path = ROOT / name
             if path.is_file():
                 archive.write(path, f"corpus/{name}")
 
@@ -92,6 +104,7 @@ def build(source: str | Path, out: str | Path, hash_out: str | Path) -> dict:
         "bytes": target.stat().st_size,
         "sample_rows": EXPECTED_EPISODES,
         "episode_rows": EXPECTED_EPISODES,
+        "evidence_rows": EXPECTED_EPISODES,
     }
     hash_path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
     return payload

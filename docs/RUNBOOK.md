@@ -43,7 +43,10 @@ python3 -m mbft.cli splits --corpus corpus --out build
 ```
 
 The episode folders use the real 16-character IDs. Do not rename them. Use
-`corpus` as the `--corpus` argument for all data commands.
+`corpus` as the `--corpus` argument for all data commands. Every episode includes
+its `evidence` folder, including `briefing_policy.json`. See `sft_exclusions.json`
+for the 20 briefing ineligible episodes and the 5 schema invalid action-only
+episodes. Both builders skip those episodes.
 
 ## 4. Pin benchmark images
 

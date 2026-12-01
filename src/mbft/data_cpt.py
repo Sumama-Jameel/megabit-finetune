@@ -46,7 +46,11 @@ def eligible(episodes: list[Episode]) -> tuple[list[Episode], list[dict]]:
     kept: list[Episode] = []
     excluded: list[dict] = []
     for ep in episodes:
-        if ep.label in TRAINABLE_LABELS or ep.label in OPTIONAL_LABELS:
+        if ep.briefing_ineligible:
+            excluded.append(
+                {"episode": ep.id, "label": ep.label, "reason": "briefing_ineligible"}
+            )
+        elif ep.label in TRAINABLE_LABELS or ep.label in OPTIONAL_LABELS:
             kept.append(ep)
         elif ep.label in EXCLUDED_LABELS:
             excluded.append({"episode": ep.id, "label": ep.label, "reason": ep.label})
@@ -77,6 +81,11 @@ def build(
     optional_rows: list[dict] = []
 
     for ep in episodes:
+        if ep.briefing_ineligible:
+            excluded.append(
+                {"episode": ep.id, "label": ep.label, "reason": "briefing_ineligible"}
+            )
+            continue
         if ep.label not in TRAINABLE_LABELS and ep.label not in OPTIONAL_LABELS:
             excluded.append(
                 {"episode": ep.id, "label": ep.label, "reason": ep.label}

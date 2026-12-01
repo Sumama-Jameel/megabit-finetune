@@ -68,6 +68,11 @@ def build(
                 {"episode": ep.id, "reason": f"label:{ep.label}"}
             )
             continue
+        if ep.briefing_ineligible:
+            skipped.append(
+                {"episode": ep.id, "reason": "briefing_ineligible"}
+            )
+            continue
 
         check = validate_episode(ep)
         if not check["ok"]:

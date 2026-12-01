@@ -25,6 +25,12 @@ def _make_source(tmp_path: Path) -> Path:
         sample.write_text(json.dumps({"id": episode_id}) + "\n", encoding="utf-8")
         (directory / f"{episode_id}.episode.jsonl").write_text("[]\n", encoding="utf-8")
         (directory / "finalization.json").write_text("{}", encoding="utf-8")
+        evidence = directory / "evidence"
+        evidence.mkdir()
+        (evidence / "briefing_policy.json").write_text(
+            json.dumps({"sft_eligible": True, "git_guidance": "ok"}),
+            encoding="utf-8",
+        )
         entries.append(
             {
                 "episode": episode_id,
@@ -55,6 +61,8 @@ def test_package_corpus_has_sixty_six_real_rows(tmp_path: Path) -> None:
         episodes = [name for name in names if name.endswith(".episode.jsonl")]
         assert len(samples) == 66
         assert len(episodes) == 66
+        assert sum(1 for name in names if name.endswith("briefing_policy.json")) == 66
+        assert any("/evidence/" in name for name in names)
         assert all(name.startswith("corpus/episodes/") for name in samples)
         assert "corpus/training_manifest.json" in names
         assert "corpus/verify.py" in names
