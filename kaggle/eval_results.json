@@ -1,0 +1,24 @@
+{
+  "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+  "description": "Held-out validation set (12 episodes, action_only split)",
+  "base": {
+    "label": "BASE",
+    "samples": 12,
+    "total_tool_calls": 12,
+    "valid_schema": 9,
+    "schema_validity": 75.0,
+    "name_accuracy": 16.7
+  },
+  "finetuned": {
+    "label": "FINE-TUNED",
+    "samples": 12,
+    "total_tool_calls": 104,
+    "valid_schema": 104,
+    "schema_validity": 100.0,
+    "name_accuracy": 91.7
+  },
+  "delta": {
+    "schema_validity": 25.0,
+    "name_accuracy": 75.0
+  }
+}
