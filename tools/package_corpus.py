@@ -7,7 +7,7 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
-from zipfile import ZIP_STORED, ZipFile
+from zipfile import ZIP_DEFLATED, ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_SOURCE = Path("/home/sumama/Private") / ("megabit" + "-trajectories")
@@ -60,7 +60,7 @@ def build(source: str | Path, out: str | Path, hash_out: str | Path) -> dict:
         )
 
     target.parent.mkdir(parents=True, exist_ok=True)
-    with ZipFile(target, "w", ZIP_STORED) as archive:
+    with ZipFile(target, "w", ZIP_DEFLATED, compresslevel=6) as archive:
         for episode_id in legacy_ids:
             episode_dir = root / "episodes" / episode_id
             sample = episode_dir / f"{episode_id}.sample.jsonl"
