@@ -54,6 +54,8 @@ class BenchmarkResult:
     derived: bool = False
     image_digest: str | None = None
     sandbox: str = "docker"
+    metric_definition: dict[str, Any] = field(default_factory=dict)
+    raw_outputs: list[dict[str, Any]] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -78,6 +80,8 @@ class BenchmarkResult:
             "derived": self.derived,
             "image_digest": self.image_digest,
             "sandbox": self.sandbox,
+            "metric_definition": self.metric_definition,
+            "raw_outputs": self.raw_outputs,
         }
 
 
@@ -106,7 +110,7 @@ def _safe_environment(env: dict[str, str] | None) -> dict[str, str]:
 def _resource_limits(timeout: int) -> Any:
     def apply() -> None:
         resource.setrlimit(resource.RLIMIT_AS, (16 * 1024**3, 16 * 1024**3))
-        resource.setrlimit(resource.RLIMIT_CPU, (timeout, timeout))
+        resource.setrlimit(resource.RLIMIT_CPU, (timeout + 30, timeout + 30))
         resource.setrlimit(resource.RLIMIT_FSIZE, (1024**3, 1024**3))
         resource.setrlimit(resource.RLIMIT_NPROC, (256, 256))
 

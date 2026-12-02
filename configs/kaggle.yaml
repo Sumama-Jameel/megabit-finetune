@@ -1,0 +1,35 @@
+evaluation:
+  schema_version: 3
+  decisive_parser: "strict"
+  require_manifest: true
+  sandbox: "none"
+  allow_unsafe_execution: true
+  max_cases: null
+  general_legs:
+    - "instruct"
+  benchmarks:
+    evalplus:
+      enabled: true
+      dataset: "humaneval"
+      datasets:
+        - "humaneval"
+        - "mbpp"
+      backend: "hf"
+      greedy: true
+      force_base_prompt: true
+      mini: false
+      max_new_tokens: 512
+      parallel: 4
+      docker_image: ""
+      image_digest: ""
+      timeout_seconds: 7200
+    livecodebench:
+      enabled: true
+      release_version: "release_v6"
+      scenario: "codegeneration"
+      n: 1
+      temperature: 0.0
+      model_release_date: "2024-01-01"
+      docker_image: ""
+      image_digest: ""
+      timeout_seconds: 7200

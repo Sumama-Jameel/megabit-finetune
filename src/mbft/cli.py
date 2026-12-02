@@ -192,6 +192,43 @@ def _compare(args: argparse.Namespace) -> int:
     return 0
 
 
+def _compare_reference(args: argparse.Namespace) -> int:
+    from .reference import compare_external, load_reference, summary_external_markdown
+    from .report import read_report
+
+    reference = load_reference(args.reference)
+    report = read_report(args.report)
+    result = compare_external(reference, report)
+    if args.out:
+        target = Path(args.out)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(json.dumps(result, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+        target.with_name("summary.md").write_text(
+            summary_external_markdown(result), encoding="utf-8"
+        )
+    print(json.dumps(result, indent=2))
+    return 0 if result["comparable"] else 1
+
+
+def _reference(args: argparse.Namespace) -> int:
+    from .reference import load_reference
+
+    reference = load_reference(args.reference)
+    print(
+        json.dumps(
+            {
+                "ok": True,
+                "reference": args.reference,
+                "kind": reference.get("kind"),
+                "model": reference.get("model"),
+                "source": reference.get("source"),
+            },
+            indent=2,
+        )
+    )
+    return 0
+
+
 def _verify_run(args: argparse.Namespace) -> int:
     import yaml
 
@@ -392,6 +429,10 @@ def _dispatch(args: argparse.Namespace) -> int:
         return _eval(args)
     if args.command == "compare":
         return _compare(args)
+    if args.command == "compare-reference":
+        return _compare_reference(args)
+    if args.command == "reference":
+        return _reference(args)
     if args.command == "doctor":
         return _doctor(args)
     if args.command == "fixtures":
@@ -480,6 +521,16 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--base", required=True)
     p.add_argument("--trained", required=True)
     p.add_argument("--out")
+
+    p = sub.add_parser("compare-reference")
+    p.add_argument("--reference", required=True)
+    p.add_argument("--report", required=True)
+    p.add_argument("--out")
+
+    p = sub.add_parser("reference")
+    rsub = p.add_subparsers(dest="reference_command", required=True)
+    rp = rsub.add_parser("validate")
+    rp.add_argument("--reference", required=True)
 
     p = sub.add_parser("doctor")
     p.add_argument("--target", default="auto", choices=["auto", "cpu", "gpu", "eval", "bench", "sandbox"])

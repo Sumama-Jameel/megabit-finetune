@@ -36,6 +36,21 @@ EvalPlus loads a plain Hugging Face model. It does not load PEFT adapters. The
 `eval` command merges the adapter first, then passes the merged model path to
 EvalPlus.
 
+### Published baseline metric
+
+The default EvalPlus suite runs both `humaneval` and `mbpp`. The report records the four component pass-at-one values and this metric:
+
+```text
+evalplus_average = mean(
+  humaneval_base_pass_at_1,
+  humaneval_plus_pass_at_1,
+  mbpp_base_pass_at_1,
+  mbpp_plus_pass_at_1
+) * 100
+```
+
+The metric definition is stored inside the benchmark result. A local report can be compared with an official published EvalPlus average only when the metric definition and unit match. A single HumanEval plus score is not the same metric.
+
 ## LiveCodeBench
 
 LiveCodeBench only runs models that are registered in its `lm_styles.py`. The
@@ -94,3 +109,18 @@ Compare rejects runs with different benchmark fingerprints.
 - benchmark fingerprint
 
 Smoke runs are always rejected.
+
+## External reference comparison
+
+`compare-reference` reads a published external reference and a local report. It never treats the reference as a local report. It checks model identity, metric definition, unit, and availability before computing a delta.
+
+```bash
+python3 -m mbft.cli compare-reference \
+  --reference evidence/official_base_eval.json \
+  --report build/eval/trained/report.json \
+  --out build/eval/compare_reference.json
+```
+
+The output says `comparison_kind: external_reference` and `strict: false`. Published sources that do not identify an exact revision produce an `unknown` revision gate. Metrics without a matching local definition are listed under `not_compared`.
+
+See `docs/OFFICIAL_BASELINE.md` for the published base reference.

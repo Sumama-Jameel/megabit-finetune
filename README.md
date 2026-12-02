@@ -148,6 +148,17 @@ python3 -m mbft.cli verify-run --checkpoint runs/sft/adapter --config configs/sf
 writes the report, the raw benchmark files, and the machine check to
 `evidence/base_eval/`. A smoke report is never accepted as evidence.
 
+An official published coding baseline is also recorded in
+`docs/OFFICIAL_BASELINE.md` and `evidence/official_base_eval.json`. The machine
+can validate it and compare a matching local report:
+
+```bash
+python3 -m mbft.cli reference validate --reference evidence/official_base_eval.json
+python3 -m mbft.cli compare-reference --reference evidence/official_base_eval.json --report build/eval/trained/report.json --out build/eval/compare_reference.json
+```
+
+The result is labeled as an external reference, not a local report.
+
 ## Corpus ZIP
 
 `corpus-66.zip` contains the 66 published episodes. Unzip it at
@@ -211,6 +222,11 @@ You can also post on LinkedIn and tag me:
 https://www.linkedin.com/in/sumama-jameel/
 
 I would be glad to see what you built.
+
+## Contributors
+
+- Sumama Jameel, https://github.com/Sumama-Jameel
+- Abdul Moueed, https://github.com/abdul15x, https://www.linkedin.com/in/abdul15/
 
 ## License
 

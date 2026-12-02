@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "kind": "published_official_reference",
+  "retrieved": "2026-12-02",
+  "model": "Qwen3-0.6B-Base",
+  "model_revision_published": false,
+  "external_reference_supported": true,
+  "strict_mbft_compare_supported": false,
+  "source": {
+    "name": "Qwen3 Technical Report",
+    "table": 8,
+    "url": "https://arxiv.org/html/2505.09388"
+  },
+  "supporting_sources": [
+    "https://huggingface.co/Qwen/Qwen3-0.6B-Base",
+    "https://qwenlm.github.io/blog/qwen3/",
+    "https://evalplus.github.io/leaderboard.html"
+  ],
+  "metric_definition": {
+    "name": "evalplus_four_way_average",
+    "unit": "percent",
+    "formula": "mean(humaneval_base_pass_at_1, humaneval_plus_pass_at_1, mbpp_base_pass_at_1, mbpp_plus_pass_at_1) * 100",
+    "datasets": [
+      "humaneval",
+      "mbpp"
+    ],
+    "decoding": "greedy",
+    "prompt": "direct_completion",
+    "mini": false,
+    "dataset_versions": {
+      "humaneval_plus": "v0.1.10",
+      "mbpp_plus": "v0.2.0"
+    }
+  },
+  "benchmarks": {
+    "EvalPlus": 36.23,
+    "MultiPL-E": 24.58,
+    "MBPP": 36.6,
+    "CRUX-O": 27.0
+  }
+}

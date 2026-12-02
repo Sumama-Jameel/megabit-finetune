@@ -51,11 +51,18 @@ def run_doctor(
     if target == "bench":
         check("docker", shutil.which("docker") is not None, shutil.which("docker"))
         config = load_eval_config(config_path) if config_path else {}
+        sandbox = config.get("sandbox", "docker")
         for name, settings in (config.get("benchmarks") or {}).items():
             if not settings.get("enabled"):
                 continue
-            digest = str(settings.get("image_digest") or "")
-            check(f"{name}.image_digest", digest.startswith("sha256:"), digest)
+            if sandbox == "docker":
+                digest = str(settings.get("image_digest") or "")
+                check(f"{name}.image_digest", digest.startswith("sha256:"), digest)
+            if sandbox == "none":
+                if name == "evalplus":
+                    check("evalplus.import", _module("evalplus"), None)
+                if name == "livecodebench":
+                    check("lcb_runner.import", _module("lcb_runner"), None)
     if target == "sandbox":
         check("docker", shutil.which("docker") is not None, shutil.which("docker"))
         config = load_eval_config(config_path) if config_path else {}

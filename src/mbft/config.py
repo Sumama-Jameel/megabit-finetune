@@ -20,10 +20,13 @@ DEFAULT_EVAL_CONFIG: dict[str, Any] = {
         "evalplus": {
             "enabled": True,
             "dataset": "humaneval",
+            "datasets": ["humaneval", "mbpp"],
             "backend": "hf",
             "greedy": True,
             "force_base_prompt": True,
             "mini": False,
+            "max_new_tokens": 512,
+            "parallel": 4,
             "docker_image": "ganler/evalplus:latest",
             "image_digest": "",
             "timeout_seconds": 7200,
@@ -125,5 +128,29 @@ def validate_eval_config(config: dict[str, Any]) -> None:
                 raise ConfigError(f"benchmark {name}.docker_image is required")
             if not isinstance(digest, str):
                 raise ConfigError(f"benchmark {name}.image_digest must be a string")
+        if name == "evalplus" and settings.get("enabled"):
+            datasets = settings.get("datasets")
+            if datasets is not None and (
+                not isinstance(datasets, list)
+                or not datasets
+                or not all(isinstance(item, str) for item in datasets)
+            ):
+                raise ConfigError(f"benchmark {name}.datasets must be a list of strings")
+            max_new_tokens = settings.get("max_new_tokens")
+            if max_new_tokens is not None and (
+                isinstance(max_new_tokens, bool)
+                or not isinstance(max_new_tokens, int)
+                or max_new_tokens <= 0
+            ):
+                raise ConfigError(
+                    f"benchmark {name}.max_new_tokens must be a positive integer"
+                )
+            parallel = settings.get("parallel")
+            if parallel is not None and (
+                isinstance(parallel, bool)
+                or not isinstance(parallel, int)
+                or parallel <= 0
+            ):
+                raise ConfigError(f"benchmark {name}.parallel must be a positive integer")
     if sandbox == "none" and not config.get("allow_unsafe_execution"):
         raise ConfigError("sandbox none requires allow_unsafe_execution: true")

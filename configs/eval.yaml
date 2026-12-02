@@ -11,6 +11,9 @@ evaluation:
     evalplus:
       enabled: true
       dataset: "humaneval"
+      datasets:
+        - "humaneval"
+        - "mbpp"
       backend: "hf"
       greedy: true
       force_base_prompt: true

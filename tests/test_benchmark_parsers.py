@@ -4,6 +4,7 @@ import json
 
 from mbft.benchmarks.base import benchmark_fingerprint
 from mbft.benchmarks.evalplus import _find_output as find_evalplus_output
+from mbft.benchmarks.evalplus import _four_way_average as evalplus_four_way_average
 from mbft.benchmarks.evalplus import _parse as parse_evalplus
 from mbft.benchmarks.livecodebench import _parse as parse_lcb
 
@@ -41,6 +42,16 @@ def test_evalplus_finds_auto_named_output(tmp_path) -> None:
     expected = nested / "model_eval_results.json"
     expected.write_text("{}", encoding="utf-8")
     assert find_evalplus_output(tmp_path) == expected
+
+
+def test_evalplus_four_way_average() -> None:
+    metrics = {
+        "humaneval_base_pass_at_1": 0.5,
+        "humaneval_plus_pass_at_1": 0.4,
+        "mbpp_base_pass_at_1": 0.3,
+        "mbpp_plus_pass_at_1": 0.2,
+    }
+    assert evalplus_four_way_average(metrics) == 35.0
 
 
 def test_lcb_requires_all_graded_cases(tmp_path) -> None:
