@@ -1,0 +1,26 @@
+{
+  "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+  "description": "All action_only episodes (56 total, train + val), 2 epochs fine-tuned",
+  "epochs": 2,
+  "total_episodes": 56,
+  "base": {
+    "label": "BASE",
+    "samples": 56,
+    "total_tool_calls": 54,
+    "valid_schema": 40,
+    "schema_validity": 74.1,
+    "name_accuracy": 17.9
+  },
+  "finetuned": {
+    "label": "FINE-TUNED",
+    "samples": 56,
+    "total_tool_calls": 519,
+    "valid_schema": 519,
+    "schema_validity": 100.0,
+    "name_accuracy": 92.9
+  },
+  "delta": {
+    "schema_validity": 25.9,
+    "name_accuracy": 75.0
+  }
+}
