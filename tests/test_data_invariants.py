@@ -62,4 +62,29 @@ def test_cpt_coverage_never_exceeds_one(tmp_path) -> None:
     protocol = Protocol(max_len=12, crop_head=6, crop_tail=6)
     manifest = build_cpt([_episode(tmp_path)], protocol, LongRenderer(), tmp_path / "cpt")
     assert manifest["coverage"] <= 1.0
-    assert manifest["kept_source_tokens"] + manifest["dropped_tokens"] == 20
+    # The system block alone is longer than the budget, so no structurally
+    # valid suffix exists and the row is refused with a reason.
+    assert manifest["rows"] == 0
+    assert manifest["episodes_skipped"][0]["reason"] == "system_too_long"
+
+
+def test_cpt_accounts_every_source_token(tmp_path) -> None:
+    class ShortRenderer(LongRenderer):
+        def render_text(self, messages, tools=None) -> str:
+            return (
+                "<|im_start|>system\nsys<|im_end|>\n"
+                "<|im_start|>user\nquestion<|im_end|>\n"
+                "<|im_start|>assistant\nanswer<|im_end|>\n"
+            )
+
+    manifest = build_cpt(
+        [_episode(tmp_path)], Protocol(max_len=200), ShortRenderer(), tmp_path / "cpt"
+    )
+    assert manifest["rows"] == 1
+    assert (
+        manifest["kept_source_tokens"] + manifest["dropped_tokens"]
+        == manifest["total_source_tokens"]
+    )
+    assert manifest["supervised_tokens"] + manifest["masked_tokens"] == manifest[
+        "kept_tokens"
+    ]

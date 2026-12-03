@@ -173,6 +173,16 @@ def normalize_call(episode_id: str, call: Any) -> dict[str, Any]:
     arguments = source.get("arguments")
     if not isinstance(name, str) or not name:
         raise CorpusError(f"{episode_id}: tool call without a name")
+    # A kept rejection is a real model call that failed to parse. It stays in
+    # the data with an empty arguments object and its verbatim raw text, so a
+    # builder must not raise on it.
+    if call.get("parse_status") == "error":
+        return {
+            "name": name,
+            "arguments": {},
+            "parse_status": "error",
+            "arguments_raw": str(call.get("arguments_raw") or ""),
+        }
     if arguments is None:
         arguments = {}
     if isinstance(arguments, str):

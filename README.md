@@ -5,7 +5,9 @@ sessions.
 
 It supports two training paths:
 
-- CPT: the model learns from whole sessions, step by step.
+- CPT: the model learns from whole sessions, step by step. Loss is masked to
+  assistant turns, and long sessions keep the system block plus the most
+  recent whole turns (a turn is never split).
 - SFT: the model learns only from assistant replies and final answers.
 
 It also has one evaluation tool. It checks tool calls, tool choice, tool

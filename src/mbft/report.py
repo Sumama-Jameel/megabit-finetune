@@ -63,6 +63,37 @@ def validate_report(report: dict[str, Any]) -> None:
         failed = int(leg["failed"])
         if passed > total or failed != total - passed:
             raise IntegrityError(f"report.legs.{name} counts are inconsistent")
+        # A leg that did not run is not a score of zero. Older reports have no
+        # status field; a non-empty leg is treated as ran, and an empty leg
+        # must say not_run with a reason or it is rejected.
+        status = leg.get("status")
+        if status is None:
+            # Older reports mark a skipped leg with skipped/reason instead of
+            # a status field; accept that, but not a bare zero.
+            if total:
+                status = "ran"
+            elif leg.get("skipped") is True or isinstance(leg.get("reason"), str):
+                status = "not_run"
+            elif isinstance(leg.get("benchmarks"), dict) and leg["benchmarks"]:
+                # An external reference carries its scores in benchmarks, not
+                # in case counts.
+                status = "ran"
+        if status not in ("ran", "not_run"):
+            raise IntegrityError(
+                f"report.legs.{name}.status must be ran or not_run")
+        if status == "not_run":
+            reason = leg.get("reason")
+            if not isinstance(reason, str) or not reason.strip():
+                raise IntegrityError(
+                    f"report.legs.{name}.reason is required when not_run")
+            if total != 0:
+                raise IntegrityError(
+                    f"report.legs.{name}: not_run leg cannot carry counts")
+        elif total == 0 and not (
+            isinstance(leg.get("benchmarks"), dict) and leg["benchmarks"]
+        ):
+            raise IntegrityError(
+                f"report.legs.{name}: zero cases must be status not_run")
     comparability = report.get("comparability")
     if not isinstance(comparability, dict):
         raise IntegrityError("report.comparability is required")

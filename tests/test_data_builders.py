@@ -65,28 +65,6 @@ def _episode(tmp_path, label="action_only", episode_id="abc"):
     return corpus.load_episode(path)
 
 
-def test_cpt_builder(tmp_path) -> None:
-    ep = _episode(tmp_path)
-    protocol = Protocol(max_len=20, crop_head=10, crop_tail=10)
-    manifest = build_cpt([ep], protocol, FakeRenderer(), tmp_path / "cpt")
-    assert manifest["rows"] == 1
-    assert manifest["kept_tokens"] == 13  # 12 ids + eos
-    assert manifest["dropped_tokens"] == 0
-    row = json.loads((tmp_path / "cpt" / "train.jsonl").read_text().strip())
-    assert row["labels"] == row["input_ids"]
-    assert row["input_ids"][-1] == 999
-
-
-def test_cpt_builder_truncation(tmp_path) -> None:
-    ep = _episode(tmp_path)
-    protocol = Protocol(max_len=6, crop_head=3, crop_tail=3)
-    manifest = build_cpt([ep], protocol, FakeRenderer(), tmp_path / "cpt")
-    assert manifest["truncated_rows"] == 1
-    assert manifest["dropped_tokens"] == 7
-    assert manifest["kept_source_tokens"] + manifest["dropped_tokens"] == 12
-    assert manifest["coverage"] <= 1.0
-
-
 def test_cpt_excludes_non_trainable(tmp_path) -> None:
     ep = _episode(tmp_path, label="research_only")
     protocol = Protocol()

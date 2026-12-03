@@ -7,7 +7,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 CAPABILITIES = [
-    ("complete ordered transcripts", "src/mbft/data_cpt.py", '"labels": list(cropped)'),
+    ("assistant-only supervised transcripts", "src/mbft/data_cpt.py", '"labels": kept_labels'),
     ("tool results preserved", "src/mbft/data_cpt.py", "ep.messages"),
     ("model serialization", "src/mbft/protocol.py", "apply_chat_template"),
     ("truncation and coverage", "src/mbft/data_cpt.py", "coverage"),

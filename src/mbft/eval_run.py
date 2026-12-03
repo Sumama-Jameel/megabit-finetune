@@ -20,6 +20,11 @@ DEFAULT_SYSTEM = (
     "You are a careful coding assistant. Use the available tools "
     "to inspect the workspace before answering."
 )
+#: The no-tool leg measures a direct answer with no tools offered. It must not
+#: reuse DEFAULT_SYSTEM, which tells the model to use tools, and it must pass
+#: an empty tool list: the old leg offered every tool and then failed the model
+#: for calling one (B01).
+NO_TOOL_SYSTEM = "Answer directly. Do not call any tool."
 
 
 class Model(TypingProtocol):
@@ -223,12 +228,18 @@ def _prepared_case(case: dict, protocol: Protocol, **extra: Any) -> dict:
 def _summarize(results: list[dict]) -> dict[str, Any]:
     total = len(results)
     passed = sum(1 for r in results if r.get("passed"))
-    return {
+    summary: dict[str, Any] = {
         "total": total,
         "passed": passed,
         "failed": total - passed,
         "failures": [r for r in results if not r.get("passed")][:50],
     }
+    if total:
+        summary["status"] = "ran"
+    else:
+        summary["status"] = "not_run"
+        summary.setdefault("reason", "no_cases")
+    return summary
 
 
 def _limit(cases: list[dict], max_cases: int | None) -> list[dict]:
@@ -278,10 +289,18 @@ def run_legs(
     notool_results = []
     for raw_case in _limit(fixtures.get("notool", []), max_cases):
         case = _prepared_case(raw_case, protocol, kind="notool")
-        case_tools = _selected_tools(case, tools)
-        messages = _messages_for(case, system)
-        text = model.generate(messages, case_tools, protocol.max_new_tokens["notool"], case)
-        notool_results.append(eval_notool.grade(case, text, case_tools))
+        # No tools are offered at all, and the system prompt asks for a direct
+        # answer. Measuring "does it avoid a tool" while handing it every tool
+        # was the inversion this leg exists to fix.
+        empty_tools: list[dict] = []
+        messages = _messages_for(case, NO_TOOL_SYSTEM)
+        text = model.generate(
+            messages, empty_tools, protocol.max_new_tokens["notool"], case
+        )
+        result = eval_notool.grade(case, text, empty_tools)
+        if "no_call" not in result:
+            raise IntegrityError("no-tool grade must report no_call")
+        notool_results.append(result)
     legs["notool"] = _summarize(notool_results)
 
     instruct_results = []
@@ -311,6 +330,7 @@ def _coding_leg(
             "total": 0,
             "passed": 0,
             "failed": 0,
+            "status": "not_run",
             "available": False,
             "skipped": True,
             "reason": "smoke_mode",
@@ -325,6 +345,7 @@ def _coding_leg(
             "total": 0,
             "passed": 0,
             "failed": 0,
+            "status": "not_run",
             "available": False,
             "skipped": True,
             "reason": "no_enabled_benchmarks",
@@ -352,7 +373,13 @@ def _coding_leg(
             sandbox=sandbox,
             allow_unsafe=allow_unsafe,
         )
-    return {**result, "available": True, "skipped": False, "reason": None}
+    status = "ran" if result.get("total") else "not_run"
+    payload = {**result, "status": status, "available": True, "skipped": False}
+    if status == "ran":
+        payload["reason"] = None
+    else:
+        payload.setdefault("reason", "benchmark run produced no cases")
+    return payload
 
 
 def run(

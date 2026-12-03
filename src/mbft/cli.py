@@ -25,6 +25,20 @@ def _episodes_for_split(corpus_root: str, split_path: str, name: str):
     return splits.episodes_for(all_episodes, payload, name)
 
 
+def _load_fixture_bundle(path: str | Path) -> dict:
+    root = Path(path)
+    if root.is_file():
+        return json.loads(root.read_text(encoding="utf-8"))
+    bundle: dict = {}
+    for item in sorted(root.glob("*.json")):
+        if item.name == "tools.json":
+            continue
+        payload = json.loads(item.read_text(encoding="utf-8"))
+        if isinstance(payload, dict):
+            bundle.update(payload)
+    return bundle
+
+
 def _load_tools(path: str | Path) -> list[dict]:
     p = Path(path)
     if not p.is_file():
@@ -433,6 +447,27 @@ def _dispatch(args: argparse.Namespace) -> int:
         return _compare_reference(args)
     if args.command == "reference":
         return _reference(args)
+    if args.command == "leakage":
+        from . import leakage
+
+        fixtures = _load_fixture_bundle(args.fixtures) if args.fixtures else None
+        payload = leakage.audit(
+            corpus.load_corpus(args.corpus), splits.load(args.splits), fixtures
+        )
+        out = leakage.write(payload, args.out) if args.out else None
+        problems = payload["problems"]
+        count = len(problems) if isinstance(problems, list) else 0
+        print(
+            json.dumps(
+                {
+                    "ok": payload["ok"],
+                    "train_episodes": payload["train_episodes"],
+                    "problems": count,
+                    **({"report": str(out)} if out else {}),
+                }
+            )
+        )
+        return 0 if payload["ok"] else 2
     if args.command == "doctor":
         return _doctor(args)
     if args.command == "fixtures":
@@ -531,6 +566,12 @@ def main(argv: list[str] | None = None) -> int:
     rsub = p.add_subparsers(dest="reference_command", required=True)
     rp = rsub.add_parser("validate")
     rp.add_argument("--reference", required=True)
+
+    p = sub.add_parser("leakage")
+    p.add_argument("--corpus", required=True)
+    p.add_argument("--splits", required=True)
+    p.add_argument("--fixtures", help="fixture directory or JSON file")
+    p.add_argument("--out", help="write the full report here")
 
     p = sub.add_parser("doctor")
     p.add_argument("--target", default="auto", choices=["auto", "cpu", "gpu", "eval", "bench", "sandbox"])

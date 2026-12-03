@@ -40,7 +40,8 @@ def test_protocol_and_compare_enforced() -> None:
 def test_pipelines_are_distinct() -> None:
     cpt = _text("data_cpt.py")
     sft = _text("data_sft.py")
-    assert '"labels": list(cropped)' in cpt
+    assert '"labels": kept_labels' in cpt
+    assert "masked_tokens" in cpt
     assert "[-100] * len(kept_prefix)" in sft
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     assert "CPT" in readme

@@ -31,15 +31,46 @@ class LoadedModel:
     metadata: dict[str, Any]
 
 
+def bf16_supported(torch_module: Any) -> bool:
+    """True only when the device and build actually support bfloat16.
+
+    T4 and other Turing cards report CUDA support but have no bf16 units.
+    Asking for bf16 there either raises or silently falls back, which is why
+    the resolved dtype is recorded rather than assumed.
+    """
+    checker = getattr(getattr(torch_module, "cuda", None),
+                      "is_bf16_supported", None)
+    if checker is None:
+        return False
+    try:
+        return bool(checker())
+    except Exception:  # noqa: BLE001 - a probe must never crash a load
+        return False
+
+
 def resolve_dtype(torch_module: Any, dtype: str) -> Any:
+    return resolve_dtype_with_reason(torch_module, dtype)[0]
+
+
+def resolve_dtype_with_reason(torch_module: Any, dtype: str) -> tuple[Any, str | None]:
+    """Resolve a dtype and say why it changed, if it did.
+
+    A requested dtype that the device cannot run is downgraded, never
+    silently accepted: the second element is the recorded reason.
+    """
     if dtype == "auto":
-        return torch_module.float16 if torch_module.cuda.is_available() else torch_module.float32
+        if torch_module.cuda.is_available():
+            return torch_module.float16, None
+        return torch_module.float32, None
     if dtype == "float16":
-        return torch_module.float16
+        return torch_module.float16, None
     if dtype == "bfloat16":
-        return torch_module.bfloat16
+        if not torch_module.cuda.is_available() or bf16_supported(torch_module):
+            return torch_module.bfloat16, None
+        return (torch_module.float16,
+                "bfloat16 requested but the CUDA device does not support it")
     if dtype == "float32":
-        return torch_module.float32
+        return torch_module.float32, None
     raise ModelLoadError(f"unsupported dtype: {dtype}")
 
 
@@ -99,7 +130,7 @@ def load_model(spec: ModelSpec) -> LoadedModel:
         raise ModelLoadError(f"model dependencies unavailable: {exc}") from exc
 
     tokenizer = load_tokenizer(spec)
-    dtype = resolve_dtype(torch, spec.dtype)
+    dtype, dtype_reason = resolve_dtype_with_reason(torch, spec.dtype)
     device = resolve_device(torch, spec.device)
     kwargs: dict[str, Any] = {
         "torch_dtype": dtype,
@@ -137,6 +168,9 @@ def load_model(spec: ModelSpec) -> LoadedModel:
         "revision_pinned": bool(spec.revision),
         "adapter": adapter,
         "dtype": spec.dtype,
+        "dtype_requested": spec.dtype,
+        "dtype_resolved": str(dtype).replace("torch.", ""),
+        "dtype_downgrade_reason": dtype_reason,
         "device": device,
         "lineage": {
             "base_id": spec.lineage_base_id or spec.model_id,

@@ -1,6 +1,9 @@
 """Continued pretraining entry point.
 
-Every token in a CPT row is supervised. Checkpoints are verified after save,
+Only assistant tokens in a CPT row are supervised: system, user and tool
+result tokens are context and carry the -100 label. Long transcripts keep the
+system block and the most recent whole turns, never a split turn. Checkpoints
+are verified after save,
 the merged model is compared against the unmerged adapter, and general
 capability is checked separately. Checkpoint selection never uses training
 loss alone.
