@@ -1,0 +1,41 @@
+{
+ "checkpoint": {
+  "checked": 4,
+  "extras": [],
+  "manifest": "/kaggle/input/datasets/daimx1214/megabit-sft-adapter/checkpoint_manifest.json",
+  "manifest_hash": "a5a00735e38da5e5fe212e2a088c877af677a921471d3b5dde9444f3f2e1daf2",
+  "mismatches": {},
+  "ok": true,
+  "tree_hash": "c049102d3a544ed3986e3b50cb89cd50b5b8dd350e65668387b4ad23c036a29f"
+ },
+ "evidence": {
+  "ok": true,
+  "status": "none"
+ },
+ "forgetting": {
+  "legs": {
+   "instruct": {
+    "base": 25,
+    "drop": 0,
+    "trained": 25
+   }
+  },
+  "max_drop": 0,
+  "ok": true,
+  "status": "checked",
+  "worst_drop": 0
+ },
+ "merge": {
+  "ok": true,
+  "reason": "adapter_merge_not_configured",
+  "status": "not_applicable"
+ },
+ "ok": true,
+ "selection": {
+  "basis": "evaluation",
+  "ok": true,
+  "requires_eval": true,
+  "status": "checked",
+  "train_loss_used": false
+ }
+}

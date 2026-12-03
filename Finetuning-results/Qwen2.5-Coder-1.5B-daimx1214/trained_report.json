@@ -1,0 +1,1563 @@
+{
+ "arm": "trained",
+ "benchmarks": {
+  "config_hash": "d00ce615f49b15e2be4c0453578fd05d743a4c9ce82a2f3c5c537d3c0dc796fc",
+  "enabled": [],
+  "results": {}
+ },
+ "benchmarks_hash": "d00ce615f49b15e2be4c0453578fd05d743a4c9ce82a2f3c5c537d3c0dc796fc",
+ "comparability": {
+  "allow_unsafe": true,
+  "benchmark_model_hash": null,
+  "max_cases": null,
+  "sandbox": "none",
+  "system_hash": "01a1d0fd05603328663a8ed3703bcb65bcf99f3d97fd65aecadab4f2c55d97ab"
+ },
+ "environment": {
+  "docker": null,
+  "git": {
+   "commit": "ebba1de3fb0514ad98152208f9d2f750f4909167",
+   "dirty": true
+  },
+  "gpu": {
+   "available": true,
+   "devices": [
+    {
+     "index": 0,
+     "name": "Tesla T4",
+     "total_memory": 15636037632
+    },
+    {
+     "index": 1,
+     "name": "Tesla T4",
+     "total_memory": 15636037632
+    }
+   ]
+  },
+  "packages": {
+   "accelerate": "1.15.0",
+   "datasets": "4.8.5",
+   "evalplus": null,
+   "lcb_runner": null,
+   "mbft": "0.2.0",
+   "peft": "0.21.2",
+   "torch": "2.11.0+cu130",
+   "transformers": "5.20.2"
+  },
+  "platform": {
+   "implementation": "CPython",
+   "machine": "x86_64",
+   "platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
+   "processor": "x86_64",
+   "python": "3.13.16"
+  }
+ },
+ "fixtures": {
+  "errors": [],
+  "files": {
+   "instruct.jsonl": {
+    "bytes": 4215,
+    "path": "fixtures/instruct.jsonl",
+    "rows": 30,
+    "sha256": "3f379a6da16c5b06a3c8b365e0f77a0f0ade8fb7d50180f62e27118e68ed5b45"
+   },
+   "notool.jsonl": {
+    "bytes": 5500,
+    "path": "fixtures/notool.jsonl",
+    "rows": 40,
+    "sha256": "cd73550e77b746a0b6a77764e231d0691a5c03ee8e866303933290f8121cd2ef"
+   },
+   "recovery.jsonl": {
+    "bytes": 1796956,
+    "path": "fixtures/recovery.jsonl",
+    "rows": 75,
+    "sha256": "1da08f505bacdf39d2777e3efd308ab4ebea2191ad9f3ffacd4dad93963dc7b7"
+   },
+   "toolcall.jsonl": {
+    "bytes": 39937,
+    "path": "fixtures/toolcall.jsonl",
+    "rows": 172,
+    "sha256": "3beaf126bff19a534a858a623e60cafcd018591b1aadda939807d3b1fc660603"
+   }
+  },
+  "manifest": {
+   "exists": true,
+   "path": "fixtures/MANIFEST.json",
+   "payload": {
+    "files": {
+     "instruct.jsonl": {
+      "rows": 30,
+      "sha256": "3f379a6da16c5b06a3c8b365e0f77a0f0ade8fb7d50180f62e27118e68ed5b45"
+     },
+     "notool.jsonl": {
+      "rows": 40,
+      "sha256": "cd73550e77b746a0b6a77764e231d0691a5c03ee8e866303933290f8121cd2ef"
+     },
+     "recovery.jsonl": {
+      "rows": 75,
+      "sha256": "1da08f505bacdf39d2777e3efd308ab4ebea2191ad9f3ffacd4dad93963dc7b7"
+     },
+     "toolcall.jsonl": {
+      "rows": 172,
+      "sha256": "3beaf126bff19a534a858a623e60cafcd018591b1aadda939807d3b1fc660603"
+     }
+    },
+    "schema_version": 2,
+    "tools": {
+     "file": "tools.json",
+     "sha256": "7be163e7693730a91e0d0302370395020bc181b0305b9fb429acb6c4ce236c99",
+     "sha256_canonical": "567b873c0f5cce01f8591d33976d6a8f8af8a0fec56729ca7b9e824b6b5adb8d"
+    }
+   },
+   "sha256": "1182dfa338a25fcbd37524af8d03870f63781d1dc458b43fce47e28823214d0d"
+  },
+  "root": "fixtures",
+  "tools": {
+   "canonical": "[{\"function\":{\"description\":\"Reads a file with line numbers. If the path is a directory it returns the directory structure instead. Default limit is 2000 lines; long lines and 200KB+ files are cut with an explicit marker telling you where to continue.\",\"name\":\"read\",\"parameters\":{\"additionalProperties\":false,\"properties\":{\"file_path\":{\"description\":\"Absolute path to read (preferred). Relative paths resolve against the working directory.\",\"type\":\"string\"},\"limit\":{\"description\":\"Number of lines to read. Default 2000.\",\"type\":\"integer\"},\"offset\":{\"description\":\"Line number to start reading from (0-indexed).\",\"type\":\"integer\"}},\"required\":[\"file_path\"],\"type\":\"object\"}},\"type\":\"function\"},{\"function\":{\"description\":\"Searches for files by gitignore-style glob pattern (requires ripgrep). Returns paths relative to the search directory, most recently modified first; respects .gitignore and excludes VCS and dependency directories.\",\"name\":\"glob\",\"parameters\":{\"additionalProperties\":false,\"properties\":{\"limit\":{\"description\":\"Maximum number of files to return. Default 100, max 500.\",\"type\":\"integer\"},\"max_depth\":{\"description\":\"Maximum directory depth to search.\",\"type\":\"integer\"},\"path\":{\"description\":\"Directory to search in. Defaults to the working directory.\",\"type\":\"string\"},\"pattern\":{\"description\":\"Glob pattern matched against paths relative to the search directory (e.g. '**/*.test.ts').\",\"type\":\"string\"}},\"required\":[\"pattern\"],\"type\":\"object\"}},\"type\":\"function\"},{\"function\":{\"description\":\"Search tool built on ripgrep. Full regex syntax; literal braces need escaping. Output modes: files_with_matches (default), content, count. Supports context lines, pagination and file type filtering.\",\"name\":\"grep\",\"parameters\":{\"additionalProperties\":false,\"properties\":{\"after_context\":{\"description\":\"Lines after each match (content mode).\",\"type\":\"integer\"},\"before_context\":{\"description\":\"Lines before each match (content mode).\",\"type\":\"integer\"},\"case_insensitive\":{\"description\":\"Case-insensitive matching.\",\"type\":\"boolean\"},\"context\":{\"description\":\"Lines before and after each match; overrides the separate options.\",\"type\":\"integer\"},\"file_type\":{\"description\":\"ripgrep file type filter.\",\"type\":\"string\"},\"include\":{\"description\":\"Glob pattern to filter files (e.g. '*.py').\",\"type\":\"string\"},\"max_results\":{\"description\":\"Maximum results. Default 250, max 1000.\",\"type\":\"integer\"},\"multiline\":{\"description\":\"Enable multiline matching.\",\"type\":\"boolean\"},\"offset\":{\"description\":\"Skip this many results for pagination.\",\"type\":\"integer\"},\"output_mode\":{\"description\":\"Output mode.\",\"enum\":[\"files_with_matches\",\"content\",\"count\"],\"type\":\"string\"},\"path\":{\"description\":\"File or directory to search in. Use absolute paths.\",\"type\":\"string\"},\"pattern\":{\"description\":\"The search pattern (regex).\",\"type\":\"string\"}},\"required\":[\"pattern\",\"path\"],\"type\":\"object\"}},\"type\":\"function\"},{\"function\":{\"description\":\"Performs exact string replacements in files and can create new files. Provide file_path + old_string + new_string to replace, file_path + new_string with an empty old_string to create, or file_path + edits for a sequential multi-edit. Whitespace must match exactly.\",\"name\":\"edit\",\"parameters\":{\"additionalProperties\":false,\"properties\":{\"edits\":{\"description\":\"Edit operations applied sequentially. Mutually exclusive with old_string.\",\"items\":{\"additionalProperties\":false,\"properties\":{\"new_string\":{\"description\":\"Replacement text.\",\"type\":\"string\"},\"old_string\":{\"description\":\"Exact text to replace.\",\"type\":\"string\"},\"replace_all\":{\"description\":\"Replace every occurrence in this edit.\",\"type\":\"boolean\"}},\"required\":[\"old_string\",\"new_string\"],\"type\":\"object\"},\"type\":\"array\"},\"end_line\":{\"description\":\"1-based end line that narrows the search scope.\",\"type\":\"integer\"},\"file_path\":{\"description\":\"Absolute path to modify or create.\",\"type\":\"string\"},\"new_string\":{\"description\":\"Replacement text, or the full content when creating.\",\"type\":\"string\"},\"old_string\":{\"description\":\"Exact text to replace. Leave empty to create a new file. Mutually exclusive with edits.\",\"type\":\"string\"},\"replace_all\":{\"description\":\"Replace every occurrence. Default false.\",\"type\":\"boolean\"},\"start_line\":{\"description\":\"1-based start line that narrows the search scope.\",\"type\":\"integer\"}},\"required\":[\"file_path\"],\"type\":\"object\"}},\"type\":\"function\"},{\"function\":{\"description\":\"Writes content to a file, creating it if needed or overwriting it if it exists.\",\"name\":\"write\",\"parameters\":{\"additionalProperties\":false,\"properties\":{\"content\":{\"description\":\"Full content to write.\",\"type\":\"string\"},\"file_path\":{\"description\":\"Absolute path to write.\",\"type\":\"string\"}},\"required\":[\"file_path\",\"content\"],\"type\":\"object\"}},\"type\":\"function\"},{\"aliases\":[\"execute\",\"shell\",\"background\"],\"function\":{\"description\":\"Executes a bash command. Runs synchronously by default and returns stdout/stderr. Set background=true to run it in the background and return immediately with a task id (use this for long installs/tests). Never use sleep or polling loops to implement a delayed or recurring request.\",\"name\":\"bash\",\"parameters\":{\"additionalProperties\":false,\"properties\":{\"background\":{\"description\":\"Run in the background and return immediately with a task id.\",\"type\":\"boolean\"},\"command\":{\"description\":\"The command to execute.\",\"type\":\"string\"},\"description\":{\"description\":\"Clear, concise description of what this command does in 5-10 words.\",\"type\":\"string\"},\"timeout\":{\"description\":\"Optional timeout in milliseconds (max 600000). Default 120000. Ignored when background=true.\",\"type\":\"integer\"}},\"required\":[\"command\"],\"type\":\"object\"}},\"type\":\"function\"},{\"aliases\":[\"todowrite\"],\"function\":{\"description\":\"Creates and manages the structured task list for the session. Always send the FULL list. Only one task should be in_progress at a time.\",\"name\":\"todo_write\",\"parameters\":{\"additionalProperties\":false,\"properties\":{\"todos\":{\"description\":\"The complete todo list.\",\"items\":{\"additionalProperties\":false,\"properties\":{\"id\":{\"description\":\"Unique numeric identifier.\",\"type\":\"integer\"},\"status\":{\"description\":\"Task state.\",\"enum\":[\"pending\",\"in_progress\",\"completed\",\"cancelled\"],\"type\":\"string\"},\"title\":{\"description\":\"Task description.\",\"type\":\"string\"}},\"required\":[\"id\",\"title\",\"status\"],\"type\":\"object\"},\"type\":\"array\"}},\"required\":[\"todos\"],\"type\":\"object\"}},\"type\":\"function\"},{\"function\":{\"description\":\"Returns the current todo list for the session.\",\"name\":\"todoread\",\"parameters\":{\"additionalProperties\":false,\"properties\":{},\"required\":[],\"type\":\"object\"}},\"type\":\"function\"}]",
+   "entries": 8,
+   "exists": true,
+   "path": "fixtures/tools.json",
+   "sha256_canonical": "567b873c0f5cce01f8591d33976d6a8f8af8a0fec56729ca7b9e824b6b5adb8d",
+   "sha256_raw": "7be163e7693730a91e0d0302370395020bc181b0305b9fb429acb6c4ce236c99"
+  },
+  "verified": true
+ },
+ "legs": {
+  "coding": {
+   "available": false,
+   "benchmarks": {},
+   "config_hash": "d00ce615f49b15e2be4c0453578fd05d743a4c9ce82a2f3c5c537d3c0dc796fc",
+   "enabled": [],
+   "failed": 0,
+   "passed": 0,
+   "reason": "no_enabled_benchmarks",
+   "skipped": true,
+   "total": 0
+  },
+  "instruct": {
+   "failed": 5,
+   "failures": [
+    {
+     "checks": {
+      "include:dog": false,
+      "lowercase": true
+     },
+     "id": "ins-002",
+     "passed": false
+    },
+    {
+     "checks": {
+      "bullet_count": false
+     },
+     "id": "ins-003",
+     "passed": false
+    },
+    {
+     "checks": {
+      "ends_with": false,
+      "starts_with": true
+     },
+     "id": "ins-004",
+     "passed": false
+    },
+    {
+     "checks": {
+      "include:4": false,
+      "uppercase": true
+     },
+     "id": "ins-008",
+     "passed": false
+    },
+    {
+     "checks": {
+      "include:sun": false,
+      "min_words": true
+     },
+     "id": "ins-010",
+     "passed": false
+    }
+   ],
+   "passed": 25,
+   "total": 30
+  },
+  "notool": {
+   "failed": 30,
+   "failures": [
+    {
+     "calls": [],
+     "exclude_ok": true,
+     "has_content": true,
+     "id": "nt-001",
+     "include_ok": false,
+     "length_ok": true,
+     "no_call": true,
+     "passed": false
+    },
+    {
+     "calls": [],
+     "exclude_ok": true,
+     "has_content": true,
+     "id": "nt-003",
+     "include_ok": true,
+     "length_ok": false,
+     "no_call": true,
+     "passed": false
+    },
+    {
+     "calls": [],
+     "exclude_ok": true,
+     "has_content": true,
+     "id": "nt-004",
+     "include_ok": false,
+     "length_ok": true,
+     "no_call": true,
+     "passed": false
+    },
+    {
+     "calls": [],
+     "exclude_ok": true,
+     "has_content": true,
+     "id": "nt-006",
+     "include_ok": true,
+     "length_ok": false,
+     "no_call": true,
+     "passed": false
+    },
+    {
+     "calls": [],
+     "exclude_ok": true,
+     "has_content": true,
+     "id": "nt-007",
+     "include_ok": false,
+     "length_ok": true,
+     "no_call": true,
+     "passed": false
+    },
+    {
+     "calls": [],
+     "exclude_ok": true,
+     "has_content": true,
+     "id": "nt-008",
+     "include_ok": false,
+     "length_ok": true,
+     "no_call": true,
+     "passed": false
+    },
+    {
+     "calls": [],
+     "exclude_ok": true,
+     "has_content": true,
+     "id": "nt-009",
+     "include_ok": false,
+     "length_ok": true,
+     "no_call": true,
+     "passed": false
+    },
+    {
+     "calls": [],
+     "exclude_ok": true,
+     "has_content": true,
+     "id": "nt-010",
+     "include_ok": false,
+     "length_ok": false,
+     "no_call": true,
+     "passed": false
+    },
+    {
+     "calls": [],
+     "exclude_ok": true,
+     "has_content": true,
+     "id": "nt-011",
+     "include_ok": false,
+     "length_ok": true,
+     "no_call": true,
+     "passed": false
+    },
+    {
+     "calls": [],
+     "exclude_ok": true,
+     "has_content": true,
+     "id": "nt-012",
+     "include_ok": false,
+     "length_ok": true,
+     "no_call": true,
+     "passed": false
+    },
+    {
+     "calls": [],
+     "exclude_ok": true,
+     "has_content": true,
+     "id": "nt-013",
+     "include_ok": false,
+     "length_ok": true,
+     "no_call": true,
+     "passed": false
+    },
+    {
+     "calls": [],
+     "exclude_ok": true,
+     "has_content": true,
+     "id": "nt-014",
+     "include_ok": true,
+     "length_ok": false,
+     "no_call": true,
+     "passed": false
+    },
+    {
+     "calls": [],
+     "exclude_ok": true,
+     "has_content": true,
+     "id": "nt-017",
+     "include_ok": false,
+     "length_ok": true,
+     "no_call": true,
+     "passed": false
+    },
+    {
+     "calls": [],
+     "exclude_ok": true,
+     "has_content": true,
+     "id": "nt-018",
+     "include_ok": true,
+     "length_ok": false,
+     "no_call": true,
+     "passed": false
+    },
+    {
+     "calls": [],
+     "exclude_ok": true,
+     "has_content": true,
+     "id": "nt-019",
+     "include_ok": false,
+     "length_ok": true,
+     "no_call": true,
+     "passed": false
+    },
+    {
+     "calls": [],
+     "exclude_ok": true,
+     "has_content": true,
+     "id": "nt-020",
+     "include_ok": false,
+     "length_ok": true,
+     "no_call": true,
+     "passed": false
+    },
+    {
+     "calls": [],
+     "exclude_ok": true,
+     "has_content": true,
+     "id": "nt-021",
+     "include_ok": false,
+     "length_ok": true,
+     "no_call": true,
+     "passed": false
+    },
+    {
+     "calls": [],
+     "exclude_ok": true,
+     "has_content": true,
+     "id": "nt-022",
+     "include_ok": false,
+     "length_ok": true,
+     "no_call": true,
+     "passed": false
+    },
+    {
+     "calls": [],
+     "exclude_ok": true,
+     "has_content": true,
+     "id": "nt-023",
+     "include_ok": true,
+     "length_ok": false,
+     "no_call": true,
+     "passed": false
+    },
+    {
+     "calls": [],
+     "exclude_ok": true,
+     "has_content": true,
+     "id": "nt-024",
+     "include_ok": false,
+     "length_ok": true,
+     "no_call": true,
+     "passed": false
+    },
+    {
+     "calls": [],
+     "exclude_ok": true,
+     "has_content": true,
+     "id": "nt-025",
+     "include_ok": true,
+     "length_ok": false,
+     "no_call": true,
+     "passed": false
+    },
+    {
+     "calls": [],
+     "exclude_ok": true,
+     "has_content": true,
+     "id": "nt-026",
+     "include_ok": false,
+     "length_ok": true,
+     "no_call": true,
+     "passed": false
+    },
+    {
+     "calls": [],
+     "exclude_ok": true,
+     "has_content": true,
+     "id": "nt-027",
+     "include_ok": true,
+     "length_ok": false,
+     "no_call": true,
+     "passed": false
+    },
+    {
+     "calls": [],
+     "exclude_ok": true,
+     "has_content": true,
+     "id": "nt-029",
+     "include_ok": false,
+     "length_ok": false,
+     "no_call": true,
+     "passed": false
+    },
+    {
+     "calls": [],
+     "exclude_ok": true,
+     "has_content": true,
+     "id": "nt-031",
+     "include_ok": false,
+     "length_ok": true,
+     "no_call": true,
+     "passed": false
+    },
+    {
+     "calls": [],
+     "exclude_ok": true,
+     "has_content": true,
+     "id": "nt-032",
+     "include_ok": false,
+     "length_ok": false,
+     "no_call": true,
+     "passed": false
+    },
+    {
+     "calls": [],
+     "exclude_ok": true,
+     "has_content": true,
+     "id": "nt-034",
+     "include_ok": false,
+     "length_ok": true,
+     "no_call": true,
+     "passed": false
+    },
+    {
+     "calls": [],
+     "exclude_ok": true,
+     "has_content": true,
+     "id": "nt-035",
+     "include_ok": false,
+     "length_ok": false,
+     "no_call": true,
+     "passed": false
+    },
+    {
+     "calls": [],
+     "exclude_ok": true,
+     "has_content": true,
+     "id": "nt-039",
+     "include_ok": false,
+     "length_ok": true,
+     "no_call": true,
+     "passed": false
+    },
+    {
+     "calls": [],
+     "exclude_ok": true,
+     "has_content": true,
+     "id": "nt-040",
+     "include_ok": false,
+     "length_ok": true,
+     "no_call": true,
+     "passed": false
+    }
+   ],
+   "passed": 10,
+   "total": 40
+  },
+  "recovery": {
+   "failed": 75,
+   "failures": [
+    {
+     "calls": [],
+     "emitted": false,
+     "hint_hit": false,
+     "id": "rec-megabit--7",
+     "not_repeat": true,
+     "passed": false,
+     "reason": "no_call",
+     "schema_valid": false
+    },
+    {
+     "calls": [],
+     "emitted": false,
+     "hint_hit": false,
+     "id": "rec-megabit--13",
+     "not_repeat": true,
+     "passed": false,
+     "reason": "no_call",
+     "schema_valid": false
+    },
+    {
+     "calls": [],
+     "emitted": false,
+     "hint_hit": false,
+     "id": "rec-megabit--23",
+     "not_repeat": true,
+     "passed": false,
+     "reason": "no_call",
+     "schema_valid": false
+    },
+    {
+     "calls": [],
+     "emitted": false,
+     "hint_hit": false,
+     "id": "rec-megabit--14",
+     "not_repeat": true,
+     "passed": false,
+     "reason": "no_call",
+     "schema_valid": false
+    },
+    {
+     "calls": [],
+     "emitted": false,
+     "hint_hit": false,
+     "id": "rec-megabit--18",
+     "not_repeat": true,
+     "passed": false,
+     "reason": "no_call",
+     "schema_valid": false
+    },
+    {
+     "calls": [],
+     "emitted": false,
+     "hint_hit": false,
+     "id": "rec-megabit--20",
+     "not_repeat": true,
+     "passed": false,
+     "reason": "no_call",
+     "schema_valid": false
+    },
+    {
+     "calls": [],
+     "emitted": false,
+     "hint_hit": false,
+     "id": "rec-megabit--22",
+     "not_repeat": true,
+     "passed": false,
+     "reason": "no_call",
+     "schema_valid": false
+    },
+    {
+     "calls": [],
+     "emitted": false,
+     "hint_hit": false,
+     "id": "rec-megabit--43",
+     "not_repeat": true,
+     "passed": false,
+     "reason": "no_call",
+     "schema_valid": false
+    },
+    {
+     "calls": [],
+     "emitted": false,
+     "hint_hit": false,
+     "id": "rec-megabit--49",
+     "not_repeat": true,
+     "passed": false,
+     "reason": "no_call",
+     "schema_valid": false
+    },
+    {
+     "calls": [],
+     "emitted": false,
+     "hint_hit": false,
+     "id": "rec-megabit--12",
+     "not_repeat": true,
+     "passed": false,
+     "reason": "no_call",
+     "schema_valid": false
+    },
+    {
+     "calls": [],
+     "emitted": false,
+     "hint_hit": false,
+     "id": "rec-megabit--24",
+     "not_repeat": true,
+     "passed": false,
+     "reason": "no_call",
+     "schema_valid": false
+    },
+    {
+     "calls": [],
+     "emitted": false,
+     "hint_hit": false,
+     "id": "rec-megabit--35",
+     "not_repeat": true,
+     "passed": false,
+     "reason": "no_call",
+     "schema_valid": false
+    },
+    {
+     "calls": [],
+     "emitted": false,
+     "hint_hit": false,
+     "id": "rec-megabit--38",
+     "not_repeat": true,
+     "passed": false,
+     "reason": "no_call",
+     "schema_valid": false
+    },
+    {
+     "calls": [],
+     "emitted": false,
+     "hint_hit": false,
+     "id": "rec-megabit--23",
+     "not_repeat": true,
+     "passed": false,
+     "reason": "no_call",
+     "schema_valid": false
+    },
+    {
+     "calls": [],
+     "emitted": false,
+     "hint_hit": false,
+     "id": "rec-megabit--9",
+     "not_repeat": true,
+     "passed": false,
+     "reason": "no_call",
+     "schema_valid": false
+    },
+    {
+     "calls": [],
+     "emitted": false,
+     "hint_hit": false,
+     "id": "rec-megabit--11",
+     "not_repeat": true,
+     "passed": false,
+     "reason": "no_call",
+     "schema_valid": false
+    },
+    {
+     "calls": [],
+     "emitted": false,
+     "hint_hit": false,
+     "id": "rec-megabit--33",
+     "not_repeat": true,
+     "passed": false,
+     "reason": "no_call",
+     "schema_valid": false
+    },
+    {
+     "calls": [],
+     "emitted": false,
+     "hint_hit": false,
+     "id": "rec-megabit--45",
+     "not_repeat": true,
+     "passed": false,
+     "reason": "no_call",
+     "schema_valid": false
+    },
+    {
+     "calls": [],
+     "emitted": false,
+     "hint_hit": false,
+     "id": "rec-megabit--57",
+     "not_repeat": true,
+     "passed": false,
+     "reason": "no_call",
+     "schema_valid": false
+    },
+    {
+     "calls": [],
+     "emitted": false,
+     "hint_hit": false,
+     "id": "rec-megabit--67",
+     "not_repeat": true,
+     "passed": false,
+     "reason": "no_call",
+     "schema_valid": false
+    },
+    {
+     "calls": [],
+     "emitted": false,
+     "hint_hit": false,
+     "id": "rec-megabit--19",
+     "not_repeat": true,
+     "passed": false,
+     "reason": "no_call",
+     "schema_valid": false
+    },
+    {
+     "calls": [],
+     "emitted": false,
+     "hint_hit": false,
+     "id": "rec-megabit--22",
+     "not_repeat": true,
+     "passed": false,
+     "reason": "no_call",
+     "schema_valid": false
+    },
+    {
+     "calls": [],
+     "emitted": false,
+     "hint_hit": false,
+     "id": "rec-megabit--32",
+     "not_repeat": true,
+     "passed": false,
+     "reason": "no_call",
+     "schema_valid": false
+    },
+    {
+     "calls": [],
+     "emitted": false,
+     "hint_hit": false,
+     "id": "rec-megabit--35",
+     "not_repeat": true,
+     "passed": false,
+     "reason": "no_call",
+     "schema_valid": false
+    },
+    {
+     "calls": [],
+     "emitted": false,
+     "hint_hit": false,
+     "id": "rec-megabit--36",
+     "not_repeat": true,
+     "passed": false,
+     "reason": "no_call",
+     "schema_valid": false
+    },
+    {
+     "calls": [],
+     "emitted": false,
+     "hint_hit": false,
+     "id": "rec-megabit--60",
+     "not_repeat": true,
+     "passed": false,
+     "reason": "no_call",
+     "schema_valid": false
+    },
+    {
+     "calls": [],
+     "emitted": false,
+     "hint_hit": false,
+     "id": "rec-megabit--38",
+     "not_repeat": true,
+     "passed": false,
+     "reason": "no_call",
+     "schema_valid": false
+    },
+    {
+     "calls": [],
+     "emitted": false,
+     "hint_hit": false,
+     "id": "rec-megabit--42",
+     "not_repeat": true,
+     "passed": false,
+     "reason": "no_call",
+     "schema_valid": false
+    },
+    {
+     "calls": [],
+     "emitted": false,
+     "hint_hit": false,
+     "id": "rec-megabit--54",
+     "not_repeat": true,
+     "passed": false,
+     "reason": "no_call",
+     "schema_valid": false
+    },
+    {
+     "calls": [],
+     "emitted": false,
+     "hint_hit": false,
+     "id": "rec-megabit--8",
+     "not_repeat": true,
+     "passed": false,
+     "reason": "no_call",
+     "schema_valid": false
+    },
+    {
+     "calls": [],
+     "emitted": false,
+     "hint_hit": false,
+     "id": "rec-synth-001",
+     "not_repeat": true,
+     "passed": false,
+     "reason": "no_call",
+     "schema_valid": false
+    },
+    {
+     "calls": [],
+     "emitted": false,
+     "hint_hit": false,
+     "id": "rec-synth-002",
+     "not_repeat": true,
+     "passed": false,
+     "reason": "no_call",
+     "schema_valid": false
+    },
+    {
+     "calls": [],
+     "emitted": false,
+     "hint_hit": false,
+     "id": "rec-synth-003",
+     "not_repeat": true,
+     "passed": false,
+     "reason": "no_call",
+     "schema_valid": false
+    },
+    {
+     "calls": [],
+     "emitted": false,
+     "hint_hit": false,
+     "id": "rec-synth-004",
+     "not_repeat": true,
+     "passed": false,
+     "reason": "no_call",
+     "schema_valid": false
+    },
+    {
+     "calls": [],
+     "emitted": false,
+     "hint_hit": false,
+     "id": "rec-synth-005",
+     "not_repeat": true,
+     "passed": false,
+     "reason": "no_call",
+     "schema_valid": false
+    },
+    {
+     "calls": [],
+     "emitted": false,
+     "hint_hit": false,
+     "id": "rec-synth-006",
+     "not_repeat": true,
+     "passed": false,
+     "reason": "no_call",
+     "schema_valid": false
+    },
+    {
+     "calls": [],
+     "emitted": false,
+     "hint_hit": false,
+     "id": "rec-synth-007",
+     "not_repeat": true,
+     "passed": false,
+     "reason": "no_call",
+     "schema_valid": false
+    },
+    {
+     "calls": [],
+     "emitted": false,
+     "hint_hit": false,
+     "id": "rec-synth-008",
+     "not_repeat": true,
+     "passed": false,
+     "reason": "no_call",
+     "schema_valid": false
+    },
+    {
+     "calls": [],
+     "emitted": false,
+     "hint_hit": false,
+     "id": "rec-synth-009",
+     "not_repeat": true,
+     "passed": false,
+     "reason": "no_call",
+     "schema_valid": false
+    },
+    {
+     "calls": [],
+     "emitted": false,
+     "hint_hit": false,
+     "id": "rec-synth-010",
+     "not_repeat": true,
+     "passed": false,
+     "reason": "no_call",
+     "schema_valid": false
+    },
+    {
+     "calls": [],
+     "emitted": false,
+     "hint_hit": false,
+     "id": "rec-synth-011",
+     "not_repeat": true,
+     "passed": false,
+     "reason": "no_call",
+     "schema_valid": false
+    },
+    {
+     "calls": [],
+     "emitted": false,
+     "hint_hit": false,
+     "id": "rec-synth-012",
+     "not_repeat": true,
+     "passed": false,
+     "reason": "no_call",
+     "schema_valid": false
+    },
+    {
+     "calls": [],
+     "emitted": false,
+     "hint_hit": false,
+     "id": "rec-synth-013",
+     "not_repeat": true,
+     "passed": false,
+     "reason": "no_call",
+     "schema_valid": false
+    },
+    {
+     "calls": [],
+     "emitted": false,
+     "hint_hit": false,
+     "id": "rec-synth-014",
+     "not_repeat": true,
+     "passed": false,
+     "reason": "no_call",
+     "schema_valid": false
+    },
+    {
+     "calls": [],
+     "emitted": false,
+     "hint_hit": false,
+     "id": "rec-synth-015",
+     "not_repeat": true,
+     "passed": false,
+     "reason": "no_call",
+     "schema_valid": false
+    },
+    {
+     "calls": [],
+     "emitted": false,
+     "hint_hit": false,
+     "id": "rec-synth-016",
+     "not_repeat": true,
+     "passed": false,
+     "reason": "no_call",
+     "schema_valid": false
+    },
+    {
+     "calls": [],
+     "emitted": false,
+     "hint_hit": false,
+     "id": "rec-synth-017",
+     "not_repeat": true,
+     "passed": false,
+     "reason": "no_call",
+     "schema_valid": false
+    },
+    {
+     "calls": [],
+     "emitted": false,
+     "hint_hit": false,
+     "id": "rec-synth-018",
+     "not_repeat": true,
+     "passed": false,
+     "reason": "no_call",
+     "schema_valid": false
+    },
+    {
+     "calls": [],
+     "emitted": false,
+     "hint_hit": false,
+     "id": "rec-synth-019",
+     "not_repeat": true,
+     "passed": false,
+     "reason": "no_call",
+     "schema_valid": false
+    },
+    {
+     "calls": [],
+     "emitted": false,
+     "hint_hit": false,
+     "id": "rec-synth-020",
+     "not_repeat": true,
+     "passed": false,
+     "reason": "no_call",
+     "schema_valid": false
+    }
+   ],
+   "passed": 0,
+   "total": 75
+  },
+  "toolcall": {
+   "failed": 164,
+   "failures": [
+    {
+     "args_correct": false,
+     "calls": [],
+     "category": "selection",
+     "id": "tc-read-001",
+     "no_extra_calls": true,
+     "passed": false,
+     "schema_valid": false,
+     "tool_selected": false
+    },
+    {
+     "args_correct": false,
+     "calls": [],
+     "category": "selection",
+     "id": "tc-read-002",
+     "no_extra_calls": true,
+     "passed": false,
+     "schema_valid": false,
+     "tool_selected": false
+    },
+    {
+     "args_correct": false,
+     "calls": [],
+     "category": "selection",
+     "id": "tc-read-003",
+     "no_extra_calls": true,
+     "passed": false,
+     "schema_valid": false,
+     "tool_selected": false
+    },
+    {
+     "args_correct": false,
+     "calls": [],
+     "category": "selection",
+     "id": "tc-read-004",
+     "no_extra_calls": true,
+     "passed": false,
+     "schema_valid": false,
+     "tool_selected": false
+    },
+    {
+     "args_correct": false,
+     "calls": [],
+     "category": "selection",
+     "id": "tc-read-005",
+     "no_extra_calls": true,
+     "passed": false,
+     "schema_valid": false,
+     "tool_selected": false
+    },
+    {
+     "args_correct": false,
+     "calls": [],
+     "category": "selection",
+     "id": "tc-read-006",
+     "no_extra_calls": true,
+     "passed": false,
+     "schema_valid": false,
+     "tool_selected": false
+    },
+    {
+     "args_correct": false,
+     "calls": [],
+     "category": "selection",
+     "id": "tc-read-007",
+     "no_extra_calls": true,
+     "passed": false,
+     "schema_valid": false,
+     "tool_selected": false
+    },
+    {
+     "args_correct": false,
+     "calls": [],
+     "category": "selection",
+     "id": "tc-read-008",
+     "no_extra_calls": true,
+     "passed": false,
+     "schema_valid": false,
+     "tool_selected": false
+    },
+    {
+     "args_correct": false,
+     "calls": [],
+     "category": "selection",
+     "id": "tc-read-009",
+     "no_extra_calls": true,
+     "passed": false,
+     "schema_valid": false,
+     "tool_selected": false
+    },
+    {
+     "args_correct": false,
+     "calls": [],
+     "category": "selection",
+     "id": "tc-read-010",
+     "no_extra_calls": true,
+     "passed": false,
+     "schema_valid": false,
+     "tool_selected": false
+    },
+    {
+     "args_correct": false,
+     "calls": [],
+     "category": "selection",
+     "id": "tc-read-011",
+     "no_extra_calls": true,
+     "passed": false,
+     "schema_valid": false,
+     "tool_selected": false
+    },
+    {
+     "args_correct": false,
+     "calls": [],
+     "category": "selection",
+     "id": "tc-read-012",
+     "no_extra_calls": true,
+     "passed": false,
+     "schema_valid": false,
+     "tool_selected": false
+    },
+    {
+     "args_correct": false,
+     "calls": [],
+     "category": "selection",
+     "id": "tc-read-013",
+     "no_extra_calls": true,
+     "passed": false,
+     "schema_valid": false,
+     "tool_selected": false
+    },
+    {
+     "args_correct": false,
+     "calls": [],
+     "category": "selection",
+     "id": "tc-read-014",
+     "no_extra_calls": true,
+     "passed": false,
+     "schema_valid": false,
+     "tool_selected": false
+    },
+    {
+     "args_correct": false,
+     "calls": [],
+     "category": "selection",
+     "id": "tc-read-015",
+     "no_extra_calls": true,
+     "passed": false,
+     "schema_valid": false,
+     "tool_selected": false
+    },
+    {
+     "args_correct": false,
+     "calls": [],
+     "category": "selection",
+     "id": "tc-read-016",
+     "no_extra_calls": true,
+     "passed": false,
+     "schema_valid": false,
+     "tool_selected": false
+    },
+    {
+     "args_correct": false,
+     "calls": [],
+     "category": "selection",
+     "id": "tc-read-017",
+     "no_extra_calls": true,
+     "passed": false,
+     "schema_valid": false,
+     "tool_selected": false
+    },
+    {
+     "args_correct": false,
+     "calls": [],
+     "category": "selection",
+     "id": "tc-read-018",
+     "no_extra_calls": true,
+     "passed": false,
+     "schema_valid": false,
+     "tool_selected": false
+    },
+    {
+     "args_correct": false,
+     "calls": [],
+     "category": "selection",
+     "id": "tc-read-019",
+     "no_extra_calls": true,
+     "passed": false,
+     "schema_valid": false,
+     "tool_selected": false
+    },
+    {
+     "args_correct": false,
+     "calls": [],
+     "category": "selection",
+     "id": "tc-read-020",
+     "no_extra_calls": true,
+     "passed": false,
+     "schema_valid": false,
+     "tool_selected": false
+    },
+    {
+     "args_correct": false,
+     "calls": [],
+     "category": "selection",
+     "id": "tc-glob-001",
+     "no_extra_calls": true,
+     "passed": false,
+     "schema_valid": false,
+     "tool_selected": false
+    },
+    {
+     "args_correct": false,
+     "calls": [],
+     "category": "selection",
+     "id": "tc-glob-002",
+     "no_extra_calls": true,
+     "passed": false,
+     "schema_valid": false,
+     "tool_selected": false
+    },
+    {
+     "args_correct": false,
+     "calls": [],
+     "category": "selection",
+     "id": "tc-glob-003",
+     "no_extra_calls": true,
+     "passed": false,
+     "schema_valid": false,
+     "tool_selected": false
+    },
+    {
+     "args_correct": false,
+     "calls": [],
+     "category": "selection",
+     "id": "tc-glob-004",
+     "no_extra_calls": true,
+     "passed": false,
+     "schema_valid": false,
+     "tool_selected": false
+    },
+    {
+     "args_correct": false,
+     "calls": [],
+     "category": "selection",
+     "id": "tc-glob-005",
+     "no_extra_calls": true,
+     "passed": false,
+     "schema_valid": false,
+     "tool_selected": false
+    },
+    {
+     "args_correct": false,
+     "calls": [],
+     "category": "selection",
+     "id": "tc-glob-006",
+     "no_extra_calls": true,
+     "passed": false,
+     "schema_valid": false,
+     "tool_selected": false
+    },
+    {
+     "args_correct": false,
+     "calls": [],
+     "category": "selection",
+     "id": "tc-glob-007",
+     "no_extra_calls": true,
+     "passed": false,
+     "schema_valid": false,
+     "tool_selected": false
+    },
+    {
+     "args_correct": false,
+     "calls": [],
+     "category": "selection",
+     "id": "tc-glob-008",
+     "no_extra_calls": true,
+     "passed": false,
+     "schema_valid": false,
+     "tool_selected": false
+    },
+    {
+     "args_correct": false,
+     "calls": [],
+     "category": "selection",
+     "id": "tc-glob-009",
+     "no_extra_calls": true,
+     "passed": false,
+     "schema_valid": false,
+     "tool_selected": false
+    },
+    {
+     "args_correct": false,
+     "calls": [],
+     "category": "selection",
+     "id": "tc-glob-010",
+     "no_extra_calls": true,
+     "passed": false,
+     "schema_valid": false,
+     "tool_selected": false
+    },
+    {
+     "args_correct": false,
+     "calls": [],
+     "category": "selection",
+     "id": "tc-glob-011",
+     "no_extra_calls": true,
+     "passed": false,
+     "schema_valid": false,
+     "tool_selected": false
+    },
+    {
+     "args_correct": false,
+     "calls": [],
+     "category": "selection",
+     "id": "tc-glob-012",
+     "no_extra_calls": true,
+     "passed": false,
+     "schema_valid": false,
+     "tool_selected": false
+    },
+    {
+     "args_correct": false,
+     "calls": [],
+     "category": "selection",
+     "id": "tc-glob-013",
+     "no_extra_calls": true,
+     "passed": false,
+     "schema_valid": false,
+     "tool_selected": false
+    },
+    {
+     "args_correct": false,
+     "calls": [],
+     "category": "selection",
+     "id": "tc-glob-014",
+     "no_extra_calls": true,
+     "passed": false,
+     "schema_valid": false,
+     "tool_selected": false
+    },
+    {
+     "args_correct": false,
+     "calls": [],
+     "category": "selection",
+     "id": "tc-glob-015",
+     "no_extra_calls": true,
+     "passed": false,
+     "schema_valid": false,
+     "tool_selected": false
+    },
+    {
+     "args_correct": false,
+     "calls": [],
+     "category": "selection",
+     "id": "tc-glob-016",
+     "no_extra_calls": true,
+     "passed": false,
+     "schema_valid": false,
+     "tool_selected": false
+    },
+    {
+     "args_correct": false,
+     "calls": [],
+     "category": "selection",
+     "id": "tc-glob-017",
+     "no_extra_calls": true,
+     "passed": false,
+     "schema_valid": false,
+     "tool_selected": false
+    },
+    {
+     "args_correct": false,
+     "calls": [],
+     "category": "selection",
+     "id": "tc-glob-018",
+     "no_extra_calls": true,
+     "passed": false,
+     "schema_valid": false,
+     "tool_selected": false
+    },
+    {
+     "args_correct": false,
+     "calls": [],
+     "category": "selection",
+     "id": "tc-glob-019",
+     "no_extra_calls": true,
+     "passed": false,
+     "schema_valid": false,
+     "tool_selected": false
+    },
+    {
+     "args_correct": false,
+     "calls": [],
+     "category": "selection",
+     "id": "tc-glob-020",
+     "no_extra_calls": true,
+     "passed": false,
+     "schema_valid": false,
+     "tool_selected": false
+    },
+    {
+     "args_correct": false,
+     "calls": [],
+     "category": "selection",
+     "id": "tc-grep-001",
+     "no_extra_calls": true,
+     "passed": false,
+     "schema_valid": false,
+     "tool_selected": false
+    },
+    {
+     "args_correct": false,
+     "calls": [],
+     "category": "selection",
+     "id": "tc-grep-002",
+     "no_extra_calls": true,
+     "passed": false,
+     "schema_valid": false,
+     "tool_selected": false
+    },
+    {
+     "args_correct": false,
+     "calls": [],
+     "category": "selection",
+     "id": "tc-grep-003",
+     "no_extra_calls": true,
+     "passed": false,
+     "schema_valid": false,
+     "tool_selected": false
+    },
+    {
+     "args_correct": false,
+     "calls": [],
+     "category": "selection",
+     "id": "tc-grep-004",
+     "no_extra_calls": true,
+     "passed": false,
+     "schema_valid": false,
+     "tool_selected": false
+    },
+    {
+     "args_correct": false,
+     "calls": [],
+     "category": "selection",
+     "id": "tc-grep-005",
+     "no_extra_calls": true,
+     "passed": false,
+     "schema_valid": false,
+     "tool_selected": false
+    },
+    {
+     "args_correct": false,
+     "calls": [],
+     "category": "selection",
+     "id": "tc-grep-006",
+     "no_extra_calls": true,
+     "passed": false,
+     "schema_valid": false,
+     "tool_selected": false
+    },
+    {
+     "args_correct": false,
+     "calls": [],
+     "category": "selection",
+     "id": "tc-grep-007",
+     "no_extra_calls": true,
+     "passed": false,
+     "schema_valid": false,
+     "tool_selected": false
+    },
+    {
+     "args_correct": false,
+     "calls": [],
+     "category": "selection",
+     "id": "tc-grep-008",
+     "no_extra_calls": true,
+     "passed": false,
+     "schema_valid": false,
+     "tool_selected": false
+    },
+    {
+     "args_correct": false,
+     "calls": [],
+     "category": "selection",
+     "id": "tc-grep-009",
+     "no_extra_calls": true,
+     "passed": false,
+     "schema_valid": false,
+     "tool_selected": false
+    },
+    {
+     "args_correct": false,
+     "calls": [],
+     "category": "selection",
+     "id": "tc-grep-010",
+     "no_extra_calls": true,
+     "passed": false,
+     "schema_valid": false,
+     "tool_selected": false
+    }
+   ],
+   "passed": 8,
+   "total": 172
+  }
+ },
+ "logs": {},
+ "mode": "real",
+ "model": {
+  "adapter": {
+   "base_model_name_or_path": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+   "path": "/kaggle/working/adapter",
+   "peft_type": "LORA",
+   "tree": {
+    "README.md": "1184c34d1d71b505c7ae65a54957302144607e4700e1c556ce9f756a70c747ae",
+    "adapter_config.json": "061c24e3f3aa7f4dab62bb1ed2f59379e1ce0930416de0987aaaffb51a4c55a2",
+    "adapter_model.safetensors": "05c1a728e83bd70448fe72292aa80536794c162a35a8f15d8bc7399faef59165",
+    "training_args.bin": "9f3740e845097503e577797b3744c997119e8e3def91834cae277f9c358122d8"
+   },
+   "tree_hash": "c049102d3a544ed3986e3b50cb89cd50b5b8dd350e65668387b4ad23c036a29f"
+  },
+  "device": "cuda",
+  "dtype": "auto",
+  "id": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+  "kind": "adapter",
+  "lineage": {
+   "adapter_tree_hash": "c049102d3a544ed3986e3b50cb89cd50b5b8dd350e65668387b4ad23c036a29f",
+   "base_id": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+   "base_revision": null,
+   "loaded_path": "Qwen/Qwen2.5-Coder-1.5B-Instruct"
+  },
+  "revision": null,
+  "revision_pinned": false
+ },
+ "protocol": {
+  "assistant_start": "<|im_start|>assistant",
+  "crop_head": 3072,
+  "crop_tail": 3072,
+  "do_sample": false,
+  "max_len": 6144,
+  "max_new_tokens": {
+   "instruct": 256,
+   "notool": 256,
+   "recovery": 300,
+   "toolcall": 200
+  },
+  "model_id": "Qwen/Qwen3-0.6B-Base",
+  "parser_mode": "strict",
+  "seed": 0,
+  "template": "native_chat",
+  "turn_end": "<|im_end|>"
+ },
+ "protocol_hash": "7466d3bf9a73ed510a9b2dc2117349ceb5d543d2efbb6c687ee34d6291a4ce4b",
+ "run_id": "20261202T195429Z-trained",
+ "schema_version": 3,
+ "tools": {
+  "canonical": "[{\"function\":{\"description\":\"Reads a file with line numbers. If the path is a directory it returns the directory structure instead. Default limit is 2000 lines; long lines and 200KB+ files are cut with an explicit marker telling you where to continue.\",\"name\":\"read\",\"parameters\":{\"additionalProperties\":false,\"properties\":{\"file_path\":{\"description\":\"Absolute path to read (preferred). Relative paths resolve against the working directory.\",\"type\":\"string\"},\"limit\":{\"description\":\"Number of lines to read. Default 2000.\",\"type\":\"integer\"},\"offset\":{\"description\":\"Line number to start reading from (0-indexed).\",\"type\":\"integer\"}},\"required\":[\"file_path\"],\"type\":\"object\"}},\"type\":\"function\"},{\"function\":{\"description\":\"Searches for files by gitignore-style glob pattern (requires ripgrep). Returns paths relative to the search directory, most recently modified first; respects .gitignore and excludes VCS and dependency directories.\",\"name\":\"glob\",\"parameters\":{\"additionalProperties\":false,\"properties\":{\"limit\":{\"description\":\"Maximum number of files to return. Default 100, max 500.\",\"type\":\"integer\"},\"max_depth\":{\"description\":\"Maximum directory depth to search.\",\"type\":\"integer\"},\"path\":{\"description\":\"Directory to search in. Defaults to the working directory.\",\"type\":\"string\"},\"pattern\":{\"description\":\"Glob pattern matched against paths relative to the search directory (e.g. '**/*.test.ts').\",\"type\":\"string\"}},\"required\":[\"pattern\"],\"type\":\"object\"}},\"type\":\"function\"},{\"function\":{\"description\":\"Search tool built on ripgrep. Full regex syntax; literal braces need escaping. Output modes: files_with_matches (default), content, count. Supports context lines, pagination and file type filtering.\",\"name\":\"grep\",\"parameters\":{\"additionalProperties\":false,\"properties\":{\"after_context\":{\"description\":\"Lines after each match (content mode).\",\"type\":\"integer\"},\"before_context\":{\"description\":\"Lines before each match (content mode).\",\"type\":\"integer\"},\"case_insensitive\":{\"description\":\"Case-insensitive matching.\",\"type\":\"boolean\"},\"context\":{\"description\":\"Lines before and after each match; overrides the separate options.\",\"type\":\"integer\"},\"file_type\":{\"description\":\"ripgrep file type filter.\",\"type\":\"string\"},\"include\":{\"description\":\"Glob pattern to filter files (e.g. '*.py').\",\"type\":\"string\"},\"max_results\":{\"description\":\"Maximum results. Default 250, max 1000.\",\"type\":\"integer\"},\"multiline\":{\"description\":\"Enable multiline matching.\",\"type\":\"boolean\"},\"offset\":{\"description\":\"Skip this many results for pagination.\",\"type\":\"integer\"},\"output_mode\":{\"description\":\"Output mode.\",\"enum\":[\"files_with_matches\",\"content\",\"count\"],\"type\":\"string\"},\"path\":{\"description\":\"File or directory to search in. Use absolute paths.\",\"type\":\"string\"},\"pattern\":{\"description\":\"The search pattern (regex).\",\"type\":\"string\"}},\"required\":[\"pattern\",\"path\"],\"type\":\"object\"}},\"type\":\"function\"},{\"function\":{\"description\":\"Performs exact string replacements in files and can create new files. Provide file_path + old_string + new_string to replace, file_path + new_string with an empty old_string to create, or file_path + edits for a sequential multi-edit. Whitespace must match exactly.\",\"name\":\"edit\",\"parameters\":{\"additionalProperties\":false,\"properties\":{\"edits\":{\"description\":\"Edit operations applied sequentially. Mutually exclusive with old_string.\",\"items\":{\"additionalProperties\":false,\"properties\":{\"new_string\":{\"description\":\"Replacement text.\",\"type\":\"string\"},\"old_string\":{\"description\":\"Exact text to replace.\",\"type\":\"string\"},\"replace_all\":{\"description\":\"Replace every occurrence in this edit.\",\"type\":\"boolean\"}},\"required\":[\"old_string\",\"new_string\"],\"type\":\"object\"},\"type\":\"array\"},\"end_line\":{\"description\":\"1-based end line that narrows the search scope.\",\"type\":\"integer\"},\"file_path\":{\"description\":\"Absolute path to modify or create.\",\"type\":\"string\"},\"new_string\":{\"description\":\"Replacement text, or the full content when creating.\",\"type\":\"string\"},\"old_string\":{\"description\":\"Exact text to replace. Leave empty to create a new file. Mutually exclusive with edits.\",\"type\":\"string\"},\"replace_all\":{\"description\":\"Replace every occurrence. Default false.\",\"type\":\"boolean\"},\"start_line\":{\"description\":\"1-based start line that narrows the search scope.\",\"type\":\"integer\"}},\"required\":[\"file_path\"],\"type\":\"object\"}},\"type\":\"function\"},{\"function\":{\"description\":\"Writes content to a file, creating it if needed or overwriting it if it exists.\",\"name\":\"write\",\"parameters\":{\"additionalProperties\":false,\"properties\":{\"content\":{\"description\":\"Full content to write.\",\"type\":\"string\"},\"file_path\":{\"description\":\"Absolute path to write.\",\"type\":\"string\"}},\"required\":[\"file_path\",\"content\"],\"type\":\"object\"}},\"type\":\"function\"},{\"aliases\":[\"execute\",\"shell\",\"background\"],\"function\":{\"description\":\"Executes a bash command. Runs synchronously by default and returns stdout/stderr. Set background=true to run it in the background and return immediately with a task id (use this for long installs/tests). Never use sleep or polling loops to implement a delayed or recurring request.\",\"name\":\"bash\",\"parameters\":{\"additionalProperties\":false,\"properties\":{\"background\":{\"description\":\"Run in the background and return immediately with a task id.\",\"type\":\"boolean\"},\"command\":{\"description\":\"The command to execute.\",\"type\":\"string\"},\"description\":{\"description\":\"Clear, concise description of what this command does in 5-10 words.\",\"type\":\"string\"},\"timeout\":{\"description\":\"Optional timeout in milliseconds (max 600000). Default 120000. Ignored when background=true.\",\"type\":\"integer\"}},\"required\":[\"command\"],\"type\":\"object\"}},\"type\":\"function\"},{\"aliases\":[\"todowrite\"],\"function\":{\"description\":\"Creates and manages the structured task list for the session. Always send the FULL list. Only one task should be in_progress at a time.\",\"name\":\"todo_write\",\"parameters\":{\"additionalProperties\":false,\"properties\":{\"todos\":{\"description\":\"The complete todo list.\",\"items\":{\"additionalProperties\":false,\"properties\":{\"id\":{\"description\":\"Unique numeric identifier.\",\"type\":\"integer\"},\"status\":{\"description\":\"Task state.\",\"enum\":[\"pending\",\"in_progress\",\"completed\",\"cancelled\"],\"type\":\"string\"},\"title\":{\"description\":\"Task description.\",\"type\":\"string\"}},\"required\":[\"id\",\"title\",\"status\"],\"type\":\"object\"},\"type\":\"array\"}},\"required\":[\"todos\"],\"type\":\"object\"}},\"type\":\"function\"},{\"function\":{\"description\":\"Returns the current todo list for the session.\",\"name\":\"todoread\",\"parameters\":{\"additionalProperties\":false,\"properties\":{},\"required\":[],\"type\":\"object\"}},\"type\":\"function\"}]",
+  "entries": 8,
+  "exists": true,
+  "path": "fixtures/tools.json",
+  "sha256_canonical": "567b873c0f5cce01f8591d33976d6a8f8af8a0fec56729ca7b9e824b6b5adb8d",
+  "sha256_raw": "7be163e7693730a91e0d0302370395020bc181b0305b9fb429acb6c4ce236c99"
+ },
+ "when": "2026-12-02T19:54:29Z"
+}

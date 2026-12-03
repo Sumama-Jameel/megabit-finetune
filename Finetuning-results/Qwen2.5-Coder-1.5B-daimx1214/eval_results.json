@@ -1,0 +1,72 @@
+{
+ "author": "Daim Ali (Daimx1214)",
+ "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+ "repo_commit": "ebba1de3fb0514ad98152208f9d2f750f4909167",
+ "trajectories_commit": "81cd49261263e44157561491d4eebee2da3af958",
+ "training": {
+  "session": "B5 (retrain of B4, whose adapter was lost)",
+  "steps": "66/66",
+  "epochs": 1,
+  "lr": "2e-5",
+  "lora": "r16/a32",
+  "max_len": 6144,
+  "train_loss": 1.724,
+  "adapter_sha256": "05c1a728e83bd70448fe72292aa80536794c162a35a8f15d8bc7399faef59165",
+  "adapter_dataset": "https://www.kaggle.com/datasets/daimx1214/megabit-sft-adapter",
+  "sft_rows": 1048,
+  "tool_pct": 48.81
+ },
+ "runs": {
+  "base": "20261202T193202Z-base",
+  "trained": "20261202T195429Z-trained"
+ },
+ "report_hashes": {
+  "base": "baa2b433eb7012e922519f4877e4a13cb949268037bfef45630c721dd51a4e99",
+  "trained": "c9e85a02077cdac08efb428c72f07a8667139645bddcd4e2c47f8abc4f9bf260"
+ },
+ "comparable": true,
+ "protocol_hash": "7466d3bf9a73ed510a9b2dc2117349ceb5d543d2efbb6c687ee34d6291a4ce4b",
+ "results": {
+  "toolcall": {
+   "base": 8,
+   "trained": 8,
+   "total": 172,
+   "delta": 0
+  },
+  "recovery": {
+   "base": 0,
+   "trained": 0,
+   "total": 75,
+   "delta": 0
+  },
+  "notool": {
+   "base": 14,
+   "trained": 10,
+   "total": 40,
+   "delta": -4
+  },
+  "instruct": {
+   "base": 25,
+   "trained": 25,
+   "total": 30,
+   "delta": 0
+  },
+  "coding": {
+   "base": null,
+   "trained": null,
+   "note": "not measured: EvalPlus timed out on Kaggle T4 in 9 attempts (see README.md)"
+  },
+  "total": {
+   "base": 47,
+   "trained": 43,
+   "total": 317,
+   "delta": -4
+  }
+ },
+ "verify_run": {
+  "ok": true,
+  "checkpoint_checked": 4,
+  "mismatches": {},
+  "forgetting_max_drop": 0
+ }
+}
