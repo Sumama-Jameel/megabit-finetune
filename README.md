@@ -159,6 +159,19 @@ python3 -m mbft.cli compare-reference --reference evidence/official_base_eval.js
 
 The result is labeled as an external reference, not a local report.
 
+## Fine-tuning results
+
+Results from fine-tuning on the corpus are collected in `Finetuning-results`:
+
+- `Qwen2.5-Coder-1.5B-abdul15x`: schema validity and tool-name accuracy before
+  and after fine-tuning.
+- `Qwen2.5-1.5B-TikaaVo`: base vs fine-tuned tool calling, code retention, and
+  BFCL results from an independent study by Tikhon Vodyanov.
+  Full report: https://github.com/TikaaVo/megabit-tool-adapter/blob/main/REPORT.md
+
+These are external studies. Their numbers are not local `eval` reports and are
+not comparable to the checks produced by this tool.
+
 ## Corpus ZIP
 
 `corpus-66.zip` contains the 66 published episodes. Unzip it at
@@ -227,6 +240,7 @@ I would be glad to see what you built.
 
 - Sumama Jameel, https://github.com/Sumama-Jameel
 - Abdul Moueed, https://github.com/abdul15x, https://www.linkedin.com/in/abdul15/
+- Tikhon Vodyanov, https://github.com/TikaaVo
 
 ## License
 

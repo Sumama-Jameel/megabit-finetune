@@ -1,0 +1,49 @@
+{
+  "model": "Qwen/Qwen2.5-1.5B-Instruct",
+  "study": "megabit-tool-adapter",
+  "description": "Held-out repo (packaging), 30 stratified tool probes + standard benchmarks",
+  "source_report": "https://github.com/TikaaVo/megabit-tool-adapter/blob/main/REPORT.md",
+  "base": {
+    "parseable_call": "10/30",
+    "parseable_call_pct": 33.3,
+    "correct_tool_name": "3/30",
+    "correct_tool_name_pct": 10.0,
+    "forced_choice_top1": "12/30",
+    "forced_choice_top1_pct": 40.0,
+    "humaneval": 52.4,
+    "humaneval_plus": 47.0,
+    "mbpp": 56.1,
+    "mbpp_plus": 48.7,
+    "gsm8k": 56.5,
+    "ifeval": 44.5,
+    "bfcl_v4_single_turn_overall": 64.2
+  },
+  "finetuned": {
+    "label": "exp3",
+    "parseable_call": "28/30",
+    "parseable_call_pct": 93.3,
+    "correct_tool_name": "11/30",
+    "correct_tool_name_pct": 36.7,
+    "forced_choice_top1": "12/30",
+    "forced_choice_top1_pct": 40.0,
+    "humaneval": 50.6,
+    "humaneval_plus": 45.7,
+    "mbpp": 54.5,
+    "mbpp_plus": 47.6,
+    "gsm8k": 56.8,
+    "ifeval": 44.2,
+    "bfcl_v4_single_turn_overall": 63.2
+  },
+  "delta": {
+    "parseable_call_pct": 60.0,
+    "correct_tool_name_pct": 26.7,
+    "correct_tool_name_p_value": 0.039,
+    "forced_choice_top1_pct": 0,
+    "humaneval_plus": -1.3,
+    "humaneval_plus_p_value": 0.82,
+    "mbpp_plus": -1.1,
+    "mbpp_plus_p_value": 0.61,
+    "bfcl_v4_single_turn_overall": -1.0,
+    "bfcl_v4_single_turn_p_value": 0.0017
+  }
+}
