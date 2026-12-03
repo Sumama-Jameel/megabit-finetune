@@ -60,7 +60,10 @@ def main(argv: list[str] | None = None) -> int:
         "data": sha256_file(data_path),
         "manifest": sha256_file(data_path.with_name("manifest.json")),
     }
-    save_run_config(out, config, hashes)
+
+    from .checkpoint import data_seq_len_stats
+
+    seq_stats = data_seq_len_stats(data_path)
 
     import torch
     from torch.utils.data import Dataset
@@ -99,14 +102,38 @@ def main(argv: list[str] | None = None) -> int:
             "labels": torch.tensor(labels),
         }
 
-    from .model_loader import resolve_device, resolve_dtype
+    from .model_loader import (
+        resolve_attn_with_reason,
+        resolve_device,
+        resolve_dtype_with_reason,
+    )
 
     model_cfg = config.get("model") or {}
     revision = model_cfg.get("revision")
     trust_remote_code = bool(model_cfg.get("trust_remote_code", False))
     local_files_only = bool(model_cfg.get("local_files_only", False))
-    dtype = resolve_dtype(torch, str(model_cfg.get("dtype", "auto")))
+    dtype, dtype_reason = resolve_dtype_with_reason(torch, str(model_cfg.get("dtype", "auto")))
+    attn, attn_reason = resolve_attn_with_reason(torch, str(model_cfg.get("attn", "auto")))
     device = resolve_device(torch, str(model_cfg.get("device", "auto")))
+    training = config["training"]
+    gradient_checkpointing = bool(training.get("gradient_checkpointing", True))
+    decisions = {
+        "dtype_requested": str(model_cfg.get("dtype", "auto")),
+        "dtype_resolved": str(dtype).replace("torch.", ""),
+        "dtype_downgrade_reason": dtype_reason,
+        "attn_requested": str(model_cfg.get("attn", "auto")),
+        "attn_resolved": attn,
+        "attn_downgrade_reason": attn_reason,
+        "gradient_checkpointing": gradient_checkpointing,
+        "optimizer": "adamw_torch",
+        "optimizer_state_dtype": "float32",
+        "batch_size": int(training["batch_size"]),
+        "gradient_accumulation": int(training["gradient_accumulation"]),
+        "sequence_length": seq_stats,
+        "training_runtime_verified": False,
+        "notes": "Facts only. Training-time behavior was not run in this environment.",
+    }
+    save_run_config(out, config, hashes, decisions=decisions)
     tokenizer = AutoTokenizer.from_pretrained(
         model_cfg["id"],
         revision=revision,
@@ -117,6 +144,7 @@ def main(argv: list[str] | None = None) -> int:
         model_cfg["id"],
         revision=revision,
         torch_dtype=dtype,
+        attn_implementation=attn,
         trust_remote_code=trust_remote_code,
         local_files_only=local_files_only,
     )
@@ -150,6 +178,7 @@ def main(argv: list[str] | None = None) -> int:
         report_to=[],
         bf16=dtype == torch.bfloat16,
         fp16=dtype == torch.float16,
+        gradient_checkpointing=gradient_checkpointing,
     )
     trainer = Trainer(
         model=model, args=args_obj, train_dataset=Rows(data_path), data_collator=collate

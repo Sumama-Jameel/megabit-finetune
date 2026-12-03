@@ -149,3 +149,16 @@ def test_cpt_packs_whole_turns(tmp_path) -> None:
     assert row["input_ids"][0] == 0
     assert all(label == -100 for label in row["labels"][:32])
     assert manifest["supervised_tokens"] > 0
+
+
+def test_cpt_records_dropped_turns(tmp_path) -> None:
+    ep = _multi_episode(tmp_path, pairs=6)
+    protocol = Protocol(max_len=170)
+    manifest = build_cpt([ep], protocol, TurnRenderer(), tmp_path / "cpt")
+    row = json.loads((tmp_path / "cpt" / "train.jsonl").read_text().strip())
+    dropped_turns = row["dropped_turns"]
+    assert isinstance(dropped_turns, list)
+    assert len(dropped_turns) == manifest["turns_dropped"]
+    assert len(dropped_turns) > 0
+    assert dropped_turns == sorted(set(dropped_turns))
+    assert all(isinstance(index, int) for index in dropped_turns)

@@ -7,7 +7,7 @@ import json
 from collections.abc import Iterable
 from pathlib import Path
 
-from .corpus import Episode
+from .corpus import EXCLUDED_LABELS, Episode
 
 SPLIT_NAMES = ("train", "val", "eval")
 
@@ -63,7 +63,11 @@ def build(
     eval_count: int,
     val_count: int,
 ) -> dict[str, object]:
-    ids = [episode.id for episode in episodes]
+    # research_only episodes may be read but are never placed in any split;
+    # corpus.EXCLUDED_LABELS. The leakage audit still fails closed if one
+    # ever ends up in train.
+    eligible = [episode for episode in episodes if episode.label not in EXCLUDED_LABELS]
+    ids = [episode.id for episode in eligible]
     splits = assign(ids, seed=seed, eval_count=eval_count, val_count=val_count)
     return {
         "seed": seed,

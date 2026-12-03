@@ -96,14 +96,35 @@ def verify_checkpoint_manifest(
     return result
 
 
+def data_seq_len_stats(path: str | Path) -> dict[str, Any]:
+    lengths: list[int] = []
+    for line in Path(path).read_text(encoding="utf-8").split("\n"):
+        line = line.strip()
+        if not line:
+            continue
+        row = json.loads(line)
+        if "input_ids" in row:
+            lengths.append(len(row["input_ids"]))
+    lengths.sort()
+    n = len(lengths)
+    if n == 0:
+        return {"rows": 0, "median": 0, "min": 0, "max": 0}
+    mid = n // 2
+    median: int | float = lengths[mid] if n % 2 else (lengths[mid - 1] + lengths[mid]) / 2
+    return {"rows": n, "median": median, "min": lengths[0], "max": lengths[-1]}
+
+
 def save_run_config(
     out_dir: str | Path,
     config: dict[str, Any],
     hashes: dict[str, str],
+    decisions: dict[str, Any] | None = None,
 ) -> Path:
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     payload = {"config": config, "hashes": hashes}
+    if decisions is not None:
+        payload["decisions"] = decisions
     path = out / "run_config.json"
     path.write_text(json.dumps(payload, indent=1, sort_keys=True) + "\n", encoding="utf-8")
     return path
@@ -125,10 +146,14 @@ def merge_adapter(
     from peft import PeftModel
     from transformers import AutoModelForCausalLM, AutoTokenizer
 
-    from .model_loader import adapter_metadata, resolve_device, resolve_dtype
+    from .model_loader import (
+        adapter_metadata,
+        resolve_device,
+        resolve_dtype_with_reason,
+    )
 
     adapter_metadata(adapter, base)
-    torch_dtype = resolve_dtype(torch, dtype)
+    torch_dtype, _dtype_reason = resolve_dtype_with_reason(torch, dtype)
     device = resolve_device(torch, device)
 
     kwargs: dict[str, Any] = {

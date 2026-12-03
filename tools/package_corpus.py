@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Package the 66 legacy trajectory episodes and all their evidence."""
+"""Package the 72 trajectory episodes and all their evidence."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_SOURCE = Path("/home/sumama/Private") / ("megabit" + "-trajectories")
-EXPECTED_EPISODES = 66
+EXPECTED_EPISODES = 72
 TOP_LEVEL_FILES = (
     "release_manifest.json",
     "verify.py",

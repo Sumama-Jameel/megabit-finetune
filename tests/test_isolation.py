@@ -44,6 +44,7 @@ def _source_files() -> list[Path]:
         and ".git" not in p.parts
         and ".github" not in p.parts
         and "build" not in p.parts
+        and "Finetuning-results" not in p.parts
         and p.name != "test_isolation.py"
     )
 

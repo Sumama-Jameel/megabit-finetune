@@ -176,8 +176,11 @@ not comparable to the checks produced by this tool.
 
 ## Corpus ZIP
 
-`corpus-66.zip` contains the 66 published episodes. Unzip it at
+`corpus-66.zip` contains the published episodes. Unzip it at
 the repository root:
+
+The published corpus has 72 trajectories, 2,787 raw tool calls on the
+transcript, and 2,482 shipped tool calls.
 
 ```bash
 unzip corpus-66.zip

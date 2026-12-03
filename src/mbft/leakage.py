@@ -75,9 +75,12 @@ def audit(
 ) -> dict[str, Any]:
     problems: list[dict[str, Any]] = []
     by_id = {episode.id: episode for episode in episodes}
-    train = list(splits.get("train") or [])
+    # Real `splits.json` nests ids under `splits`; a bare {train,eval,val} also works.
+    nested = splits.get("splits") if isinstance(splits, dict) else None
+    source = nested if isinstance(nested, dict) else splits
+    train = list(source.get("train") or [])
     for name in ("eval", "val"):
-        other = set(splits.get(name) or [])
+        other = set(source.get(name) or [])
         for episode_id in sorted(set(train) & other):
             problems.append(
                 {"kind": "split_overlap", "episode": episode_id, "split": name}

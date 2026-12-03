@@ -17,7 +17,7 @@ def _make_source(tmp_path: Path) -> Path:
     source = tmp_path / "corpus-source"
     (source / "episodes").mkdir(parents=True)
     entries = []
-    for index in range(66):
+    for index in range(72):
         episode_id = f"{index:016x}"
         directory = source / "episodes" / episode_id
         directory.mkdir()
@@ -46,22 +46,22 @@ def _make_source(tmp_path: Path) -> Path:
     return source
 
 
-def test_package_corpus_has_sixty_six_real_rows(tmp_path: Path) -> None:
+def test_package_corpus_has_seventy_two_real_rows(tmp_path: Path) -> None:
     source = _make_source(tmp_path)
     out = tmp_path / "corpus.zip"
     hash_out = tmp_path / "CORPUS_ZIP_SHA256.txt"
     payload = package_corpus.build(source, out, hash_out)
 
-    assert payload["sample_rows"] == 66
-    assert payload["episode_rows"] == 66
+    assert payload["sample_rows"] == 72
+    assert payload["episode_rows"] == 72
     assert hash_out.is_file()
     with ZipFile(out) as archive:
         names = archive.namelist()
         samples = [name for name in names if name.endswith(".sample.jsonl")]
         episodes = [name for name in names if name.endswith(".episode.jsonl")]
-        assert len(samples) == 66
-        assert len(episodes) == 66
-        assert sum(1 for name in names if name.endswith("briefing_policy.json")) == 66
+        assert len(samples) == 72
+        assert len(episodes) == 72
+        assert sum(1 for name in names if name.endswith("briefing_policy.json")) == 72
         assert any("/evidence/" in name for name in names)
         assert all(name.startswith("corpus/episodes/") for name in samples)
         assert "corpus/training_manifest.json" in names

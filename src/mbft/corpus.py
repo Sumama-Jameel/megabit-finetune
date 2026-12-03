@@ -3,6 +3,10 @@
 The loader is deliberately narrow: it reads only
 ``episodes/<id>/<id>.sample.jsonl`` and returns the fields the pipelines need.
 It does not read raw logs, evidence files, or anything outside the corpus.
+
+The published corpus has 72 trajectories, 2,787 raw tool calls on the
+transcript, and 2,482 shipped tool calls. JSONL is read by splitting on `\\n`
+only, never `str.splitlines`, so a U+2028/U+2029 inside a string is safe.
 """
 
 from __future__ import annotations
@@ -152,7 +156,28 @@ def load_episode(path: str | Path) -> Episode:
     )
 
 
+def read_jsonl(path: str | Path) -> list[dict[str, Any]]:
+    """Read a JSONL file. Split on `\\n` only so U+2028/U+2029 inside strings are safe."""
+    try:
+        text = Path(path).read_text(encoding="utf-8")
+    except OSError as exc:
+        raise CorpusError(f"cannot read {path}: {exc}") from exc
+    rows: list[dict[str, Any]] = []
+    for line in text.split("\n"):
+        if not line.strip():
+            continue
+        try:
+            value = json.loads(line)
+        except json.JSONDecodeError as exc:
+            raise CorpusError(f"{path}: invalid JSON line: {exc}") from exc
+        if not isinstance(value, dict):
+            raise CorpusError(f"{path}: JSONL row must be an object")
+        rows.append(value)
+    return rows
+
+
 def load_corpus(root: str | Path) -> list[Episode]:
+    """Load every `episodes/<id>/<id>.sample.jsonl` (72 in the published corpus)."""
     episodes = [load_episode(path) for path in iter_sample_paths(root)]
     if not episodes:
         raise CorpusError(f"no episode rows under {root}")
@@ -171,18 +196,20 @@ def normalize_call(episode_id: str, call: Any) -> dict[str, Any]:
     source = function if isinstance(function, dict) else call
     name = source.get("name")
     arguments = source.get("arguments")
-    if not isinstance(name, str) or not name:
-        raise CorpusError(f"{episode_id}: tool call without a name")
+    name_ok = isinstance(name, str) and bool(name)
     # A kept rejection is a real model call that failed to parse. It stays in
     # the data with an empty arguments object and its verbatim raw text, so a
-    # builder must not raise on it.
+    # builder must not raise on it. A nameless rejection is kept too: it is
+    # returned, not refused. Rejection is detected before the name check.
     if call.get("parse_status") == "error":
         return {
-            "name": name,
+            "name": name if name_ok else "",
             "arguments": {},
             "parse_status": "error",
             "arguments_raw": str(call.get("arguments_raw") or ""),
         }
+    if not name_ok:
+        raise CorpusError(f"{episode_id}: tool call without a name")
     if arguments is None:
         arguments = {}
     if isinstance(arguments, str):

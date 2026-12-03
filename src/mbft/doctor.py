@@ -55,6 +55,13 @@ def run_doctor(
         for name, settings in (config.get("benchmarks") or {}).items():
             if not settings.get("enabled"):
                 continue
+            if name == "livecodebench":
+                release_date = str(settings.get("model_release_date") or "").strip()
+                check(
+                    "livecodebench.model_release_date",
+                    bool(release_date),
+                    release_date or "livecodebench.model_release_date must be set for a real run",
+                )
             if sandbox == "docker":
                 digest = str(settings.get("image_digest") or "")
                 check(f"{name}.image_digest", digest.startswith("sha256:"), digest)

@@ -124,3 +124,33 @@ python3 -m mbft.cli compare-reference \
 The output says `comparison_kind: external_reference` and `strict: false`. Published sources that do not identify an exact revision produce an `unknown` revision gate. Metrics without a matching local definition are listed under `not_compared`.
 
 See `docs/OFFICIAL_BASELINE.md` for the published base reference.
+
+## Leg status and NOT_RUN
+
+Every leg records `status`. The only values are `ran` and `not_run`. A `not_run`
+leg always has a `reason`, and a leg with `total: 0` cannot be marked `ran`.
+Nothing is silently skipped, and no unavailable benchmark is reported as a pass.
+The same applies to the coding legs: an unavailable or skipped benchmark is
+`not_run` with a `reason`, never a fabricated `pass@1` of zero treated as a score.
+
+`livecodebench.model_release_date` must be set for a real LiveCodeBench run.
+When it is absent, the LiveCodeBench leg is `not_run` with the reason
+`livecodebench.model_release_date must be set for a real run`, and `mbft doctor
+--target bench` surfaces the same precondition. `mbft doctor --target bench`
+also checks the pinned `image_digest`, the sandbox, and the `evalplus` /
+`lcb_runner` availability.
+
+### NOT_RUN in this environment
+
+These are recorded honestly; none of them is claimed as a result here.
+
+- Hugging Face template round-trip: `transformers` is not installed, so real
+  Qwen3 chat-template rendering cannot run. The protocol round-trip test is
+  `not_run`, not passed.
+- HumanEval and LiveCodeBench coding legs: no GPU, no `evalplus` / `lcb_runner`,
+  no pinned `image_digest`, and for LiveCodeBench no `model_release_date`, so
+  these legs are `not_run` with a `reason`.
+- Training-time behavior (dtype/attention effects, gradient checkpointing,
+  optimizer state dtype, sequence-length choice): `torch` is not installed and
+  no GPU is present, so training was not run. Recorded training facts are what
+  was requested and what would be applied, not a claim of a training run.

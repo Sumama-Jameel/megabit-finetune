@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from . import corpus, splits
+from . import corpus, leakage, splits
 from .config import load_eval_config
 from .errors import MBFTError
 from .fixtures import fixture_metadata, tools_metadata, verify_fixtures, write_manifest
@@ -23,6 +23,28 @@ def _episodes_for_split(corpus_root: str, split_path: str, name: str):
     all_episodes = corpus.load_corpus(corpus_root)
     payload = splits.load(split_path)
     return splits.episodes_for(all_episodes, payload, name)
+
+
+def _leakage_fixtures() -> Any:
+    try:
+        target = REPO_ROOT / "fixtures"
+        if target.exists():
+            return _load_fixture_bundle(target)
+    except Exception:
+        return None
+    return None
+
+
+def _run_leakage_audit(
+    episodes: list,
+    payload: dict[str, Any],
+    fixtures: Any,
+    audit_path: Path,
+) -> bool:
+    result = leakage.audit(episodes, payload, fixtures)
+    audit_path.parent.mkdir(parents=True, exist_ok=True)
+    leakage.write(result, audit_path)
+    return bool(result["ok"])
 
 
 def _load_fixture_bundle(path: str | Path) -> dict:
@@ -403,14 +425,28 @@ def _train(name: str, args: argparse.Namespace) -> int:
 
 def _dispatch(args: argparse.Namespace) -> int:
     if args.command == "splits":
+        episodes = corpus.load_corpus(args.corpus)
         payload = splits.build(
-            corpus.load_corpus(args.corpus),
+            episodes,
             seed=args.seed,
             eval_count=args.eval_count,
             val_count=args.val_count,
         )
-        path = splits.write(Path(args.out) / "splits.json", payload)
-        print(json.dumps({"splits": str(path), "split_hash": payload["split_hash"]}))
+        out_dir = Path(args.out)
+        out_dir.mkdir(parents=True, exist_ok=True)
+        audit_path = out_dir / "leakage.json"
+        ok = _run_leakage_audit(episodes, payload, _leakage_fixtures(), audit_path)
+        path = splits.write(out_dir / "splits.json", payload)
+        if not ok:
+            print(json.dumps({
+                "splits": str(path), "split_hash": payload["split_hash"],
+                "ok": False, "audit": str(audit_path),
+            }))
+            return 2
+        print(json.dumps({
+            "splits": str(path), "split_hash": payload["split_hash"],
+            "ok": True, "audit": str(audit_path),
+        }))
         return 0
 
     if args.command in ("cpt", "sft"):
@@ -419,8 +455,19 @@ def _dispatch(args: argparse.Namespace) -> int:
         from .protocol import ChatTokenizer
 
         protocol = Protocol.from_yaml(args.protocol) if args.protocol else Protocol()
+        all_episodes = corpus.load_corpus(args.corpus)
+        split_payload = splits.load(args.split)
+        split_path = Path(args.split)
+        audit_path = split_path.parent / "leakage.json"
+        if not _run_leakage_audit(
+            all_episodes, split_payload, _leakage_fixtures(), audit_path
+        ):
+            print(json.dumps({
+                "pipeline": args.command, "ok": False, "audit": str(audit_path),
+            }))
+            return 2
+        episodes = splits.episodes_for(all_episodes, split_payload, "train")
         tokenizer = ChatTokenizer(args.tokenizer or protocol.model_id)
-        episodes = _episodes_for_split(args.corpus, args.split, "train")
         if args.command == "sft":
             if getattr(args, "annotations", None):
                 from .data_annotations import load as load_annotations

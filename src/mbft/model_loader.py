@@ -22,6 +22,7 @@ class ModelSpec:
     local_files_only: bool = False
     lineage_base_id: str | None = None
     lineage_base_revision: str | None = None
+    attn: str = "auto"
 
 
 @dataclass
@@ -82,6 +83,37 @@ def resolve_device(torch_module: Any, device: str) -> str:
     return device
 
 
+def resolve_attn_with_reason(torch_module: Any, requested: str) -> tuple[Any, str | None]:
+    """Resolve the attention implementation; flash_attention_2 falls back to sdpa with a reason.
+
+    The second element is the recorded reason when the requested implementation was unavailable
+    and a plain `sdpa` fallback was used instead.
+    """
+    if requested == "flash_attention_2":
+        flash_attn = getattr(torch_module, "flash_attn", None)
+        flash_ok = False
+        if flash_attn is not None:
+            flash_available = getattr(flash_attn, "is_available", None)
+            if callable(flash_available):
+                flash_ok = bool(flash_available())
+        cuda = getattr(torch_module, "cuda", None)
+        cuda_ok = False
+        cuda_available = getattr(cuda, "is_available", None)
+        if callable(cuda_available):
+            cuda_ok = bool(cuda_available())
+        capability = None
+        get_capability = getattr(cuda, "get_device_capability", None)
+        if callable(get_capability):
+            capability = get_capability()
+        flash_ok = bool(flash_ok) and cuda_ok and capability is not None and int(capability[0]) >= 7
+        if flash_ok:
+            return "flash_attention_2", None
+        return "sdpa", "flash_attention_2 requested but the environment cannot run it"
+    if requested in (None, "auto", "sdpa"):
+        return "sdpa", None
+    raise ModelLoadError(f"unsupported attention implementation: {requested}")
+
+
 def adapter_metadata(adapter_path: str | Path, base_id: str | None = None) -> dict[str, Any]:
     path = Path(adapter_path)
     if not path.is_dir():
@@ -132,8 +164,10 @@ def load_model(spec: ModelSpec) -> LoadedModel:
     tokenizer = load_tokenizer(spec)
     dtype, dtype_reason = resolve_dtype_with_reason(torch, spec.dtype)
     device = resolve_device(torch, spec.device)
+    attn, attn_reason = resolve_attn_with_reason(torch, spec.attn)
     kwargs: dict[str, Any] = {
         "torch_dtype": dtype,
+        "attn_implementation": attn,
         "trust_remote_code": spec.trust_remote_code,
         "local_files_only": spec.local_files_only,
     }
@@ -172,6 +206,10 @@ def load_model(spec: ModelSpec) -> LoadedModel:
         "dtype_resolved": str(dtype).replace("torch.", ""),
         "dtype_downgrade_reason": dtype_reason,
         "device": device,
+        "attn_implementation": attn,
+        "attn_requested": spec.attn,
+        "attn_resolved": attn,
+        "attn_downgrade_reason": attn_reason,
         "lineage": {
             "base_id": spec.lineage_base_id or spec.model_id,
             "base_revision": (

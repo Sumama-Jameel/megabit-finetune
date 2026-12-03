@@ -147,3 +147,23 @@ The report is marked `mode: smoke` and `compare` rejects it.
   real run.
 - Keep the raw benchmark output files and their log files. They are the
   evidence behind the numbers.
+
+## Leakage audit and NOT_RUN honesty
+
+The `splits`, `cpt`, and `sft` commands run a read-only leakage audit after the
+split is loaded and before any data is written. `leakage.audit` checks for an
+episode in both train and eval or val, a `research_only` episode in train, a
+hidden test patch copied into a training message, and an evaluation fixture
+prompt copied into a training message. Problems are a hard failure: the command
+exits non-zero (2). The audit is written as `leakage.json` next to
+`splits.json`. The standalone `mbft leakage` command runs the same check.
+
+Every evaluation leg records `status`. `ran` means it ran; `not_run` means it
+did not run and carries a `reason`. A `not_run` leg is never a silent skip and
+never a fake score, and a `total: 0` leg cannot be `ran`. Training records a
+`decisions` block in `run_config.json`. These are facts only: dtype requested
+and resolved with any downgrade reason, attention requested and resolved with
+any downgrade reason, gradient checkpointing, optimizer and implied optimizer
+state dtype as configured, batch and accumulation, and a `sequence_length`
+median measured from the data. Training-time behavior is not claimed; in this
+environment `torch` and a GPU are absent and training was not run.

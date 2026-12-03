@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import types
 
-from mbft.model_loader import resolve_dtype_with_reason
+from mbft.errors import ModelLoadError
+from mbft.model_loader import resolve_attn_with_reason, resolve_dtype_with_reason
 
 
 def _fake_torch(available: bool, bf16: bool) -> types.SimpleNamespace:
@@ -36,3 +37,32 @@ def test_dtype_auto_is_float16_on_cuda() -> None:
         "float16",
         None,
     )
+
+
+def test_attn_auto_defaults_to_sdpa() -> None:
+    attn, reason = resolve_attn_with_reason(_fake_torch(False, False), "auto")
+    assert attn == "sdpa"
+    assert reason is None
+
+
+def test_attn_flash_falls_back_to_sdpa() -> None:
+    attn, reason = resolve_attn_with_reason(_fake_torch(True, False), "flash_attention_2")
+    assert attn == "sdpa"
+    assert reason and "flash_attention_2" in reason
+
+
+def test_attn_flash_kept_when_available() -> None:
+    torch_module = _fake_torch(True, True)
+    torch_module.flash_attn = types.SimpleNamespace(is_available=lambda: True)
+    torch_module.cuda.get_device_capability = lambda: (7, 0)
+    attn, reason = resolve_attn_with_reason(torch_module, "flash_attention_2")
+    assert attn == "flash_attention_2"
+    assert reason is None
+
+
+def test_attn_unknown_raises() -> None:
+    try:
+        resolve_attn_with_reason(_fake_torch(False, False), "weird")
+    except ModelLoadError:
+        return
+    raise AssertionError("expected ModelLoadError")

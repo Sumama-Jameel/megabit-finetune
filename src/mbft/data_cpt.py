@@ -224,6 +224,7 @@ def build(
             continue
 
         turns_dropped = 0
+        dropped_turns: list[int] = []
         if len(ids) <= budget:
             dropped = 0
             kept_ids = list(ids)
@@ -250,6 +251,7 @@ def build(
             kept_ids = list(ids[:head_end]) + list(ids[bounds[chosen][0]:])
             kept_labels = list(labels[:head_end]) + list(labels[bounds[chosen][0]:])
             turns_dropped = max(0, chosen - start_message)
+            dropped_turns = list(range(start_message, chosen))
 
         source_len = len(ids)
         eos_added = 0
@@ -290,6 +292,7 @@ def build(
                 "supervised_tokens": supervised,
                 "masked_tokens": masked,
                 "turns_dropped": turns_dropped,
+                "dropped_turns": dropped_turns,
                 "truncated": bool(dropped or turns_dropped),
                 "label": ep.label,
                 **({optional["flag"]: True} if optional else {}),
@@ -306,6 +309,7 @@ def build(
                 "dropped_tokens": dropped,
                 "supervised_tokens": supervised,
                 "masked_tokens": masked,
+                "dropped_turns": dropped_turns,
                 "turns_dropped": turns_dropped,
                 "truncated": bool(dropped or turns_dropped),
             }
