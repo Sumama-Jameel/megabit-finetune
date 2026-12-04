@@ -1,0 +1,35 @@
+{
+  "total_rows": 1048,
+  "total_tokens": 102059,
+  "table": {
+    "direct_answer": {
+      "rows": 350,
+      "tokens": 30414,
+      "pct": 29.8
+    },
+    "final_answer": {
+      "rows": 28,
+      "tokens": 10864,
+      "pct": 10.64
+    },
+    "no_tool": {
+      "rows": 190,
+      "tokens": 9650,
+      "pct": 9.46
+    },
+    "refusal": {
+      "rows": 100,
+      "tokens": 1320,
+      "pct": 1.29
+    },
+    "tool_use": {
+      "rows": 380,
+      "tokens": 49811,
+      "pct": 48.81
+    }
+  },
+  "tool_pct": 48.806082756052874,
+  "direct_refusal_pct": 51.193917243947126,
+  "megabit_pct": 68.90622091143358,
+  "gate_pass": true
+}

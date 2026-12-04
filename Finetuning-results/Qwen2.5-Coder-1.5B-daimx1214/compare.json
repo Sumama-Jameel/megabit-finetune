@@ -1,0 +1,190 @@
+{
+ "comparable": true,
+ "deltas": {
+  "coding": {
+   "base": 0,
+   "delta": 0,
+   "trained": 0
+  },
+  "instruct": {
+   "base": 25,
+   "delta": 0,
+   "trained": 25
+  },
+  "notool": {
+   "base": 14,
+   "delta": -4,
+   "trained": 10
+  },
+  "recovery": {
+   "base": 0,
+   "delta": 0,
+   "trained": 0
+  },
+  "toolcall": {
+   "base": 8,
+   "delta": 0,
+   "trained": 8
+  }
+ },
+ "gates": [
+  {
+   "detail": "real",
+   "name": "base.mode",
+   "ok": true
+  },
+  {
+   "detail": "real",
+   "name": "trained.mode",
+   "ok": true
+  },
+  {
+   "detail": {
+    "base": "7466d3bf9a73ed510a9b2dc2117349ceb5d543d2efbb6c687ee34d6291a4ce4b",
+    "trained": "7466d3bf9a73ed510a9b2dc2117349ceb5d543d2efbb6c687ee34d6291a4ce4b"
+   },
+   "name": "protocol",
+   "ok": true
+  },
+  {
+   "detail": {
+    "base": "1182dfa338a25fcbd37524af8d03870f63781d1dc458b43fce47e28823214d0d",
+    "trained": "1182dfa338a25fcbd37524af8d03870f63781d1dc458b43fce47e28823214d0d"
+   },
+   "name": "fixture_manifest",
+   "ok": true
+  },
+  {
+   "detail": {
+    "base": "2b2cfcf515193c5e9e4a19a418c0f15a617ee57333a97d16c73134ae7ac7a998",
+    "trained": "2b2cfcf515193c5e9e4a19a418c0f15a617ee57333a97d16c73134ae7ac7a998"
+   },
+   "name": "fixture_files",
+   "ok": true
+  },
+  {
+   "detail": {
+    "base": "567b873c0f5cce01f8591d33976d6a8f8af8a0fec56729ca7b9e824b6b5adb8d",
+    "trained": "567b873c0f5cce01f8591d33976d6a8f8af8a0fec56729ca7b9e824b6b5adb8d"
+   },
+   "name": "tools_schema",
+   "ok": true
+  },
+  {
+   "detail": {
+    "base": "d00ce615f49b15e2be4c0453578fd05d743a4c9ce82a2f3c5c537d3c0dc796fc",
+    "trained": "d00ce615f49b15e2be4c0453578fd05d743a4c9ce82a2f3c5c537d3c0dc796fc"
+   },
+   "name": "benchmark_config",
+   "ok": true
+  },
+  {
+   "detail": {
+    "base": [],
+    "trained": []
+   },
+   "name": "benchmark_set",
+   "ok": true
+  },
+  {
+   "detail": {
+    "base": {
+     "adapter_tree_hash": null,
+     "base_id": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+     "base_revision": null,
+     "loaded_path": "Qwen/Qwen2.5-Coder-1.5B-Instruct"
+    },
+    "trained": {
+     "adapter_tree_hash": "c049102d3a544ed3986e3b50cb89cd50b5b8dd350e65668387b4ad23c036a29f",
+     "base_id": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+     "base_revision": null,
+     "loaded_path": "Qwen/Qwen2.5-Coder-1.5B-Instruct"
+    }
+   },
+   "name": "base_model",
+   "ok": true
+  },
+  {
+   "detail": {
+    "base": "01a1d0fd05603328663a8ed3703bcb65bcf99f3d97fd65aecadab4f2c55d97ab",
+    "trained": "01a1d0fd05603328663a8ed3703bcb65bcf99f3d97fd65aecadab4f2c55d97ab"
+   },
+   "name": "comparability.system_hash",
+   "ok": true
+  },
+  {
+   "detail": {
+    "base": null,
+    "trained": null
+   },
+   "name": "comparability.max_cases",
+   "ok": true
+  },
+  {
+   "detail": {
+    "base": "none",
+    "trained": "none"
+   },
+   "name": "comparability.sandbox",
+   "ok": true
+  },
+  {
+   "detail": {
+    "base": true,
+    "trained": true
+   },
+   "name": "comparability.allow_unsafe",
+   "ok": true
+  },
+  {
+   "detail": {
+    "base": null,
+    "trained": null
+   },
+   "name": "comparability.benchmark_model_hash",
+   "ok": true
+  },
+  {
+   "detail": {
+    "base": null,
+    "trained": null
+   },
+   "name": "leg.toolcall",
+   "ok": true
+  },
+  {
+   "detail": {
+    "base": null,
+    "trained": null
+   },
+   "name": "leg.recovery",
+   "ok": true
+  },
+  {
+   "detail": {
+    "base": null,
+    "trained": null
+   },
+   "name": "leg.notool",
+   "ok": true
+  },
+  {
+   "detail": {
+    "base": null,
+    "trained": null
+   },
+   "name": "leg.instruct",
+   "ok": true
+  },
+  {
+   "detail": {
+    "base": "no_enabled_benchmarks",
+    "trained": "no_enabled_benchmarks"
+   },
+   "name": "leg.coding",
+   "ok": true
+  }
+ ],
+ "metric_deltas": {},
+ "protocol_hash": "7466d3bf9a73ed510a9b2dc2117349ceb5d543d2efbb6c687ee34d6291a4ce4b"
+}
