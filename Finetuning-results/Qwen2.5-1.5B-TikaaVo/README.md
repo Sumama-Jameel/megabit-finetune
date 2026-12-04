@@ -83,4 +83,4 @@ Study repository: https://github.com/TikaaVo/megabit-tool-adapter
 
 ## Contributor
 
-- Tikhon Vodyanov, https://github.com/TikaaVo
+- Tikhon Vodyanov, https://github.com/TikaaVo, https://www.linkedin.com/in/tikhon-vodyanov-04007b331/

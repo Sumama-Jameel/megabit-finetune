@@ -245,7 +245,8 @@ I would be glad to see what you built.
 
 - Sumama Jameel, https://github.com/Sumama-Jameel
 - Abdul Moueed, https://github.com/abdul15x, https://www.linkedin.com/in/abdul15/
-- Tikhon Vodyanov, https://github.com/TikaaVo
+- Tikhon Vodyanov, https://github.com/TikaaVo, https://www.linkedin.com/in/tikhon-vodyanov-04007b331/
+- Daim Ali, https://github.com/Daimx1214, https://www.linkedin.com/in/daimx1214/
 
 ## License
 
