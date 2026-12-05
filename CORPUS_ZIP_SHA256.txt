@@ -1,8 +1,14 @@
 {
-  "zip": "corpus-66.zip",
-  "sha256": "a255c314d5771c34e33c05ad2c9b9078d9c45cc4fbb512b1e38e2a1cd85f50ab",
-  "bytes": 13315948,
-  "sample_rows": 66,
-  "episode_rows": 66,
-  "evidence_rows": 66
+  "bytes": 15438565,
+  "catalog_kind": "megabit.dataset.catalog",
+  "contract_version": "v4",
+  "episode_rows": 72,
+  "file_count": 2573,
+  "release_digest": "c70b96f4989abdbc5ccf458be0844247e03afa3e7f5a76a71e9833d1d71182e3",
+  "retired_files": [
+    "training_manifest.json"
+  ],
+  "sample_rows": 72,
+  "sha256": "0eff394e10e1758f18ca4143253182e28f5be0d2e5c0f5125e9f7d44ffc9ecb3",
+  "zip": "corpus-v4.zip"
 }

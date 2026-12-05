@@ -1,75 +1,41 @@
 {
-  "schema_version": 1,
-  "corpus_release": "corpus-66.zip",
-  "source": "historical_annotation",
-  "briefing_ineligible": {
-    "count": 20,
-    "reason": "evidence/briefing_policy.json marks sft_eligible false and git_guidance false_git_useless. The archived prompt falsely said git status, git diff, and git log were useless. Raw bytes are unchanged.",
-    "episode_ids": [
-      "0571b7eb5d6b7555",
-      "2b67051b08a2794f",
-      "33da938be0a526fb",
-      "3a35d6717919075a",
-      "490a433138e1fe8e",
-      "4c434330ee44b096",
-      "611e35323caaf082",
-      "73246683fe7ee6c6",
-      "7bd0a927168a14f3",
-      "8bb1081352bda3fc",
-      "94dab878e2c9a0ec",
-      "966101f98864fafa",
-      "a066c3d9cbcb7e18",
-      "afd00fe36c2ad88c",
-      "b37ef87e467d64e6",
-      "b8d783f57b4b84eb",
-      "b9e9143d07b01282",
-      "d6f9cc39994bea23",
-      "ebaa0de9c4092fd4",
-      "efd63c576c434d63"
-    ]
-  },
-  "schema_invalid_action_only": {
-    "count": 5,
-    "reason": "The assistant tool calls use arguments rejected by the recorded tool schema. Raw bytes are unchanged. Skip in SFT only; keep for CPT and recovery analysis.",
-    "episodes": [
-      {
-        "episode_id": "1f3dfd68ce2f10fd",
-        "tool": "read",
-        "problems": [
-          "start_line is not an allowed property",
-          "end_line is not an allowed property"
-        ]
-      },
-      {
-        "episode_id": "2288ac90554bcfa6",
-        "tool": "todo_write",
-        "problems": [
-          "top-level item is not an allowed property",
-          "top-level title is not an allowed property",
-          "todos contains a malformed item"
-        ]
-      },
-      {
-        "episode_id": "23fcc876cc35b523",
-        "tool": "grep",
-        "problems": [
-          "-n is not an allowed property; use case_insensitive and output_mode"
-        ]
-      },
-      {
-        "episode_id": "407fa06b826e1657",
-        "tool": "grep",
-        "problems": [
-          "-i is not an allowed property; use case_insensitive"
-        ]
-      },
-      {
-        "episode_id": "467619066bf26662",
-        "tool": "grep",
-        "problems": [
-          "-n is not an allowed property; use case_insensitive and output_mode"
-        ]
-      }
-    ]
-  }
+ "briefing_ineligible": {
+  "count": 21,
+  "episode_ids": [
+   "0571b7eb5d6b7555",
+   "2b67051b08a2794f",
+   "33da938be0a526fb",
+   "3a35d6717919075a",
+   "490a433138e1fe8e",
+   "4c434330ee44b096",
+   "611e35323caaf082",
+   "73246683fe7ee6c6",
+   "7bd0a927168a14f3",
+   "8bb1081352bda3fc",
+   "94dab878e2c9a0ec",
+   "966101f98864fafa",
+   "a066c3d9cbcb7e18",
+   "afd00fe36c2ad88c",
+   "b37ef87e467d64e6",
+   "b8d783f57b4b84eb",
+   "b9e9143d07b01282",
+   "d6f9cc39994bea23",
+   "e26dcadd33b6e8a6",
+   "ebaa0de9c4092fd4",
+   "efd63c576c434d63"
+  ],
+  "reason": "corpus marks sft_eligible false / git_guidance false_git_useless; raw bytes unchanged"
+ },
+ "contract": "v4",
+ "corpus_release": null,
+ "corpus_release_digest": "c70b96f4989abdbc5ccf458be0844247e03afa3e7f5a76a71e9833d1d71182e3",
+ "generated_by": "mbft corpus sft-exclusions",
+ "kind": "megabit.finetune.sft_exclusions",
+ "schema_invalid_action_only": {
+  "count": 0,
+  "episodes": [],
+  "reason": "corpus verifies schema; kit audits separately, does not re-derive tier"
+ },
+ "schema_version": 1,
+ "source": "corpus read-only audit view of splits + briefing policy"
 }

@@ -209,7 +209,7 @@ def make_instruct() -> list[dict]:
     return cases
 
 
-def make_recovery(episodes: list[corpus.Episode], limit: int = 60) -> list[dict]:
+def make_recovery(episodes: list[corpus.Episode], limit: int = 30, split_hash: str | None = None) -> list[dict]:
     rows: list[dict] = []
     for ep in episodes:
         if len(rows) >= limit:
@@ -239,6 +239,10 @@ def make_recovery(episodes: list[corpus.Episode], limit: int = 60) -> list[dict]
                 {
                     "id": f"rec-{ep.id[:8]}-{idx}",
                     "origin": "real",
+                    "origin_kind": "corpus",
+                    "source_episode": ep.id,
+                    "source_sha256": getattr(ep, "source_sha256", None),
+                    "split_hash": split_hash,
                     "messages": list(messages[: idx + 1]),
                     "fail": fail,
                     "hint": hint,
@@ -299,7 +303,7 @@ def main() -> int:
         "toolcall": make_toolcall(tools),
         "notool": make_notool(),
         "instruct": make_instruct(),
-        "recovery": make_recovery(eval_eps),
+        "recovery": make_recovery(eval_eps, split_hash=split_payload.get("split_hash")),
     }
     for name, rows in datasets.items():
         write_jsonl(out / f"{name}.jsonl", rows)

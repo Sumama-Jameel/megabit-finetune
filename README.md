@@ -176,22 +176,27 @@ not comparable to the checks produced by this tool.
 
 ## Corpus ZIP
 
-`corpus-66.zip` contains the published episodes. Unzip it at
-the repository root:
+A versioned corpus bundle is generated, kept out of git, and verified by a committed
+digest (`CORPUS_ZIP_SHA256.txt`). Build it read-only from the release, then unzip:
 
 The published corpus has 72 trajectories, 2,787 raw tool calls on the
 transcript, and 2,482 shipped tool calls.
 
 ```bash
-unzip corpus-66.zip
-python3 corpus/verify.py
-python3 -m mbft.cli splits --corpus corpus --out build
+# generate (reads catalog.json; no training_manifest.json; source not modified)
+python3 tools/package_corpus.py --source /path/to/corpus --out dist/corpus-v4.zip
+# verify downloaded bundle against committed digest
+python3 tools/release.py verify-release dist/corpus-v4.zip --manifest CORPUS_ZIP_SHA256.txt
+unzip dist/corpus-v4.zip -d corpus-bundle
+python3 corpus-bundle/corpus/verify.py
+python3 -m mbft.cli splits --corpus corpus-bundle/corpus --out build
 ```
 
 The folder names are the real episode IDs, not `episode_001`. The data is
 unchanged. Every episode includes its `evidence` folder. `CORPUS_ZIP_SHA256.txt`
-records the ZIP hash and row counts. `sft_exclusions.json` lists the 20 briefing
-ineligible episodes and the 5 schema invalid action-only episodes with reasons.
+records contract version, release digest, row counts and file count. `sft_exclusions.json`
+is a generated audit view: **21 briefing-ineligible** episodes and **0 schema-invalid**
+action-only episodes, traced to corpus rule ids; counts are generated, not prose.
 
 ## What is real
 

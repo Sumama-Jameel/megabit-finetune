@@ -73,22 +73,17 @@ def test_cpt_excludes_non_trainable(tmp_path) -> None:
     assert manifest["episodes_excluded"][0]["reason"] == "research_only"
 
 
-def test_cpt_includes_documented_optional_rows(tmp_path) -> None:
+def test_cpt_excludes_quarantined_rows(tmp_path) -> None:
+    # corpus v3.2 moves network_dependent + quarantine_test_only to quarantine;
+    # they are never trained, even though the kit historically admitted them.
     first = _episode(tmp_path, label="network_dependent", episode_id="net")
     second = _episode(tmp_path, label="quarantine_test_only", episode_id="testonly")
     protocol = Protocol()
     manifest = build_cpt([first, second], protocol, FakeRenderer(), tmp_path / "cpt")
-    assert manifest["rows"] == 2
-    flags = {row["label"]: row for row in manifest["optional_rows"]}
-    assert flags["network_dependent"]["flag"] == "network_for_tests"
-    assert flags["quarantine_test_only"]["flag"] == "non_coding_action"
-    rows = [
-        json.loads(line)
-        for line in (tmp_path / "cpt" / "train.jsonl").read_text().splitlines()
-        if line.strip()
-    ]
-    assert any(row.get("network_for_tests") for row in rows)
-    assert any(row.get("non_coding_action") for row in rows)
+    assert manifest["rows"] == 0
+    assert manifest["optional_rows"] == []
+    reasons = {row["episode"]: row["reason"] for row in manifest["episodes_excluded"]}
+    assert reasons["net"] != "ok" and reasons["testonly"] != "ok"
 
 
 def test_sft_consumes_explicit_annotations(tmp_path) -> None:

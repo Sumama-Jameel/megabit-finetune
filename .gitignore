@@ -20,3 +20,9 @@ dist/
 *.egg-info/
 .coverage
 htmlcov/
+
+# corpus bundle is generated + published by digest, never committed (V7)
+corpus-66.zip
+corpus-v4*.zip
+corpus-*.zip
+!CORPUS_ZIP_SHA256.txt

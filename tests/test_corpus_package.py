@@ -33,20 +33,26 @@ def _make_source(tmp_path: Path) -> Path:
         )
         entries.append(
             {
-                "episode": episode_id,
+                "task_id": episode_id,
+                "tier": "cpt",
+                "rule": "R5",
                 "path": f"episodes/{episode_id}/{episode_id}.sample.jsonl",
                 "sha256": hashlib.sha256(sample.read_bytes()).hexdigest(),
             }
         )
-    (source / "training_manifest.json").write_text(
-        json.dumps({"episodes": entries}), encoding="utf-8"
-    )
+    catalog = {
+        "kind": "megabit.dataset.catalog",
+        "schema": 1,
+        "count": 72,
+        "episodes": entries,
+    }
+    (source / "catalog.json").write_text(json.dumps(catalog), encoding="utf-8")
     for name in ("README.md", "LICENSE", "verify.py"):
         (source / name).write_text(name, encoding="utf-8")
     return source
 
 
-def test_package_corpus_has_seventy_two_real_rows(tmp_path: Path) -> None:
+def test_package_corpus_builds_from_catalog_without_retired_manifest(tmp_path: Path) -> None:
     source = _make_source(tmp_path)
     out = tmp_path / "corpus.zip"
     hash_out = tmp_path / "CORPUS_ZIP_SHA256.txt"
@@ -54,6 +60,7 @@ def test_package_corpus_has_seventy_two_real_rows(tmp_path: Path) -> None:
 
     assert payload["sample_rows"] == 72
     assert payload["episode_rows"] == 72
+    assert payload["contract_version"] == "v4"
     assert hash_out.is_file()
     with ZipFile(out) as archive:
         names = archive.namelist()
@@ -64,5 +71,20 @@ def test_package_corpus_has_seventy_two_real_rows(tmp_path: Path) -> None:
         assert sum(1 for name in names if name.endswith("briefing_policy.json")) == 72
         assert any("/evidence/" in name for name in names)
         assert all(name.startswith("corpus/episodes/") for name in samples)
-        assert "corpus/training_manifest.json" in names
+        assert "corpus/training_manifest.json" not in names
+        assert "corpus/catalog.json" in names
         assert "corpus/verify.py" in names
+
+
+def test_package_corpus_rejects_digest_mismatch(tmp_path: Path) -> None:
+    source = _make_source(tmp_path)
+    # corrupt one catalog sha256
+    catalog = json.loads((source / "catalog.json").read_text(encoding="utf-8"))
+    catalog["episodes"][0]["sha256"] = "0" * 64
+    (source / "catalog.json").write_text(json.dumps(catalog), encoding="utf-8")
+    try:
+        package_corpus.build(source, tmp_path / "c.zip", tmp_path / "h.txt")
+    except SystemExit as exc:
+        assert "hash mismatch" in str(exc)
+    else:
+        raise AssertionError("expected digest mismatch to fail")

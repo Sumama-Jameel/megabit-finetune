@@ -33,20 +33,22 @@ tool schema.
 
 ## 3. Unpack the corpus
 
-The repo ships `corpus-66.zip` with all 66 published episodes.
-Unzip it at the repository root and verify it:
+A versioned corpus bundle is generated read-only, kept out of git, verified by a
+committed digest. All **72** published episodes; `catalog.json` + `splits/`.
 
 ```bash
-unzip corpus-66.zip
-python3 corpus/verify.py
-python3 -m mbft.cli splits --corpus corpus --out build
+python3 tools/package_corpus.py --source /path/to/corpus --out dist/corpus-v4.zip
+python3 tools/release.py verify-release dist/corpus-v4.zip --manifest CORPUS_ZIP_SHA256.txt
+unzip dist/corpus-v4.zip -d corpus-bundle
+python3 corpus-bundle/corpus/verify.py
+python3 -m mbft.cli splits --corpus corpus-bundle/corpus --out build
 ```
 
 The episode folders use the real 16-character IDs. Do not rename them. Use
 `corpus` as the `--corpus` argument for all data commands. Every episode includes
 its `evidence` folder, including `briefing_policy.json`. See `sft_exclusions.json`
-for the 20 briefing ineligible episodes and the 5 schema invalid action-only
-episodes. Both builders skip those episodes.
+for **21 briefing-ineligible** episodes and **0 schema-invalid** action-only
+episodes; tier membership comes from the corpus. Both builders respect corpus tier.
 
 ## 4. Pin benchmark images
 

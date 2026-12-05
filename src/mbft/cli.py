@@ -52,8 +52,15 @@ def _load_fixture_bundle(path: str | Path) -> dict:
     if root.is_file():
         return json.loads(root.read_text(encoding="utf-8"))
     bundle: dict = {}
+    # JSONL fixture legs (real cases), not just *.json manifests
+    for item in sorted(root.glob("*.jsonl")):
+        cases = []
+        for line in item.read_text(encoding="utf-8").split("\n"):
+            if line.strip():
+                cases.append(json.loads(line))
+        bundle[item.stem] = cases
     for item in sorted(root.glob("*.json")):
-        if item.name == "tools.json":
+        if item.name in {"tools.json", "MANIFEST.json"}:
             continue
         payload = json.loads(item.read_text(encoding="utf-8"))
         if isinstance(payload, dict):
@@ -425,7 +432,7 @@ def _train(name: str, args: argparse.Namespace) -> int:
 
 def _dispatch(args: argparse.Namespace) -> int:
     if args.command == "splits":
-        episodes = corpus.load_corpus(args.corpus)
+        episodes = corpus.load_corpus(args.corpus, corpus_contract=getattr(args, "corpus_contract", "auto"))
         payload = splits.build(
             episodes,
             seed=args.seed,
@@ -559,6 +566,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--seed", type=int, default=20261129)
     p.add_argument("--eval-count", type=int, default=8)
     p.add_argument("--val-count", type=int, default=4)
+    p.add_argument("--corpus-contract", default="auto",
+                   help="auto | v3 (legacy labels) | v4 (tiered catalog); no silent downgrade")
 
     p = sub.add_parser("cpt")
     p.add_argument("--corpus", required=True)

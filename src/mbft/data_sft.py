@@ -63,12 +63,20 @@ def build(
     episodes_used: list[str] = []
 
     for ep in episodes:
-        if ep.label not in SFT_LABELS:
+        # corpus-owned tier first; legacy label fallback. tier membership is
+        # never re-derived here and a quarantined row can never enter SFT.
+        if ep.tier is not None:
+            if not ep.sft_trainable:
+                skipped.append(
+                    {"episode": ep.id, "reason": f"tier:{ep.tier}"}
+                )
+                continue
+        elif ep.label not in SFT_LABELS:
             skipped.append(
                 {"episode": ep.id, "reason": f"label:{ep.label}"}
             )
             continue
-        if ep.briefing_ineligible:
+        elif ep.briefing_ineligible:
             skipped.append(
                 {"episode": ep.id, "reason": "briefing_ineligible"}
             )

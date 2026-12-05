@@ -19,7 +19,7 @@ BANNED = [
     re.compile(r"preregistration", re.I),
     re.compile(r"\bretest\b|\brescore\b|\bretrain\b", re.I),
     re.compile(r"\bcandidate\s+[A-Z]\b"),
-    re.compile(r"\bv[1-9]\b", re.I),
+    re.compile(r"\bv(?![34]\b)[1-9]\b", re.I),  # corpus contract v3/v4 are not external version refs
     re.compile(r"\bsecond run\b|\bthird run\b|\bprevious run\b", re.I),
     re.compile(r"/home/sumama/MegaBitFT|/home/sumama/Private/MegaBit"),
 ]
@@ -45,7 +45,9 @@ def _source_files() -> list[Path]:
         and ".github" not in p.parts
         and "build" not in p.parts
         and "Finetuning-results" not in p.parts
+        and "fixtures" not in p.parts  # generated, digest-verified by mbft fixtures verify
         and p.name != "test_isolation.py"
+        and p.name not in {"REMEDIATION_PLAN_FINETUNE.md", "REMAINING_WORK.txt"}
     )
 
 

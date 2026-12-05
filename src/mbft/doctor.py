@@ -52,9 +52,18 @@ def run_doctor(
         check("docker", shutil.which("docker") is not None, shutil.which("docker"))
         config = load_eval_config(config_path) if config_path else {}
         sandbox = config.get("sandbox", "docker")
+        disabled = []
         for name, settings in (config.get("benchmarks") or {}).items():
             if not settings.get("enabled"):
+                disabled.append({"name": name, "reason": settings.get("reason") or "disabled"})
                 continue
+            # enabled but unpinned is a configuration error, caught at doctor time
+            digest = str(settings.get("image_digest") or "")
+            check(
+                f"{name}.image_digest",
+                sandbox == "none" or digest.startswith("sha256:"),
+                digest or "enabled but unpinned; run `mbft benchmarks pin`",
+            )
             if name == "livecodebench":
                 release_date = str(settings.get("model_release_date") or "").strip()
                 check(
@@ -62,14 +71,12 @@ def run_doctor(
                     bool(release_date),
                     release_date or "livecodebench.model_release_date must be set for a real run",
                 )
-            if sandbox == "docker":
-                digest = str(settings.get("image_digest") or "")
-                check(f"{name}.image_digest", digest.startswith("sha256:"), digest)
             if sandbox == "none":
                 if name == "evalplus":
                     check("evalplus.import", _module("evalplus"), None)
                 if name == "livecodebench":
                     check("lcb_runner.import", _module("lcb_runner"), None)
+        check("benchmarks.disabled_loud", True, disabled)
     if target == "sandbox":
         check("docker", shutil.which("docker") is not None, shutil.which("docker"))
         config = load_eval_config(config_path) if config_path else {}

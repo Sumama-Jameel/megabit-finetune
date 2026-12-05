@@ -74,10 +74,22 @@ def load(path: str | Path) -> dict[str, list[dict[str, Any]]]:
     return out
 
 
+def _keys(episode_id: str) -> list[str]:
+    keys = [episode_id]
+    if episode_id.startswith("megabit-"):
+        keys.append(episode_id[len("megabit-"):])
+    else:
+        keys.append("megabit-" + episode_id)
+    return keys
+
+
 def for_turn(
     index: dict[str, list[dict[str, Any]]], episode_id: str, turn_index: int
 ) -> dict[str, Any] | None:
-    for record in index.get(episode_id, []):
+    records: list[dict[str, Any]] = []
+    for key in _keys(episode_id):
+        records.extend(index.get(key, []))
+    for record in records:
         if int(record.get("turn_index") or 0) == turn_index:
             return record
     return None

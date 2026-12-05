@@ -9,7 +9,8 @@ evaluation:
     - "coding"
   benchmarks:
     evalplus:
-      enabled: true
+      enabled: false   # FW-07: ship disabled until a real run pins image_digest; run `mbft benchmarks pin`
+      reason: "no GPU/network and no pinned image digest in this environment; leg recorded not_run, never a fake score"
       dataset: "humaneval"
       datasets:
         - "humaneval"
@@ -22,7 +23,8 @@ evaluation:
       image_digest: ""
       timeout_seconds: 7200
     livecodebench:
-      enabled: true
+      enabled: false   # FW-07: ship disabled until a real run pins image_digest + model_release_date
+      reason: "no GPU/network and no pinned image digest; leg recorded not_run, never a fake score"
       release_version: "release_v6"
       scenario: "codegeneration"
       n: 1

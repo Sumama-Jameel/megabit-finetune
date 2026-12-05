@@ -20,7 +20,7 @@ from typing import Protocol as TypingProtocol
 
 from .corpus import (
     EXCLUDED_LABELS,
-    OPTIONAL_LABELS,
+    QUARANTINE_TIERS,
     TRAINABLE_LABELS,
     Episode,
     assistant_turns,
@@ -52,23 +52,35 @@ class Renderer(TypingProtocol):
     def eos_id(self) -> int | None: ...
 
 
+def not_trainable_reason(ep: Episode) -> str | None:
+    """Corpus-owned tier first; legacy label fallback. None means trainable."""
+    if ep.tier is not None:
+        if ep.tier in QUARANTINE_TIERS:
+            return "quarantine"
+        if ep.tier == "research":
+            return "research"
+        if ep.eligible_train is not True:
+            return ep.tier or "not_eligible"
+        return None
+    if ep.briefing_ineligible:
+        return "briefing_ineligible"
+    if ep.label in EXCLUDED_LABELS or ep.label in QUARANTINE_TIERS:
+        return ep.label
+    if ep.label not in TRAINABLE_LABELS:
+        return "unknown_label"
+    return None
+
+
 def eligible(episodes: list[Episode]) -> tuple[list[Episode], list[dict]]:
     """Split episodes into trainable and excluded-with-reason."""
     kept: list[Episode] = []
     excluded: list[dict] = []
     for ep in episodes:
-        if ep.briefing_ineligible:
-            excluded.append(
-                {"episode": ep.id, "label": ep.label, "reason": "briefing_ineligible"}
-            )
-        elif ep.label in TRAINABLE_LABELS or ep.label in OPTIONAL_LABELS:
+        reason = not_trainable_reason(ep)
+        if reason is None:
             kept.append(ep)
-        elif ep.label in EXCLUDED_LABELS:
-            excluded.append({"episode": ep.id, "label": ep.label, "reason": ep.label})
         else:
-            excluded.append(
-                {"episode": ep.id, "label": ep.label, "reason": "unknown_label"}
-            )
+            excluded.append({"episode": ep.id, "label": ep.label, "reason": reason})
     return kept, excluded
 
 
@@ -156,15 +168,9 @@ def build(
     skipped: list[dict] = []
 
     for ep in episodes:
-        if ep.briefing_ineligible:
-            excluded.append(
-                {"episode": ep.id, "label": ep.label, "reason": "briefing_ineligible"}
-            )
-            continue
-        if ep.label not in TRAINABLE_LABELS and ep.label not in OPTIONAL_LABELS:
-            excluded.append(
-                {"episode": ep.id, "label": ep.label, "reason": ep.label}
-            )
+        reason = not_trainable_reason(ep)
+        if reason is not None:
+            excluded.append({"episode": ep.id, "label": ep.label, "reason": reason})
             continue
 
         optional = OPTIONAL_NOTES.get(ep.label)
